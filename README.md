@@ -1,6 +1,6 @@
 # chatbot — local-first RAG / knowledge assistant
 
-Local-first chat + knowledge-base assistant on **Java 25 · Spring Boot 4.1.1 · Embabel 1.5.1 · Ollama · Lucene**.
+Local-first chat + knowledge-base assistant on **Java 25 · Spring Boot 4.1.4 · Embabel 1.5.6 · Ollama · Lucene**.
 Operations and observability: [`docs/observability.md`](docs/observability.md); retrieval quality
 measurements: [`docs/eval-log.md`](docs/eval-log.md).
 

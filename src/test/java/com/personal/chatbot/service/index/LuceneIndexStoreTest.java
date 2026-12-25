@@ -13,6 +13,7 @@ import com.personal.chatbot.service.parsing.ProvenanceChunkTransformer;
 import com.personal.chatbot.support.FailingTextEmbedder;
 import com.personal.chatbot.support.FakeTextEmbedder;
 import com.personal.chatbot.support.IndexStores;
+import com.personal.chatbot.support.RecoveringTextEmbedder;
 import com.personal.chatbot.support.TestDocuments;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -90,6 +91,20 @@ class LuceneIndexStoreTest {
     }
 
     @Test
+    void recoveredEmbeddingBatchKeepsFullyEmbeddedDocument() throws Exception {
+        RecoveringTextEmbedder embedder = new RecoveringTextEmbedder(16);
+        try (LuceneIndexStore store = IndexStores.store(null, embedder).open()) {
+            List<String> ids = store.writeDocument(parsedMarkdown("doc-recovered", 1, TestDocuments.MARKDOWN));
+
+            assertThat(embedder.calls()).isGreaterThan(1);
+            assertThat(ids).hasSizeGreaterThanOrEqualTo(2);
+            assertThat(store.allChunks()).hasSize(ids.size());
+            assertThat(store.containsDocument("kb://documents/doc-recovered")).isTrue();
+            assertThat(store.state()).isEqualTo(IndexState.READY);
+        }
+    }
+
+    @Test
     void embeddingFailureLeavesNothingBehind() throws Exception {
         try (LuceneIndexStore store = IndexStores.store(null, new FailingTextEmbedder(16, "Rollback")).open()) {
             assertThatThrownBy(() -> store.writeDocument(parsedMarkdown("doc-2", 1, TestDocuments.MARKDOWN)))
@@ -157,6 +172,17 @@ class LuceneIndexStoreTest {
         // A changed chunker configuration is incompatible too.
         var otherChunker = new IndexManifest.Chunker(800, 50, ProvenanceChunkTransformer.TRANSFORMER_VERSION);
         try (LuceneIndexStore store = IndexStores.store(indexDir, new FakeTextEmbedder(8), otherChunker).open()) {
+            assertThat(store.state()).isEqualTo(IndexState.INCOMPATIBLE);
+        }
+        // Embabel 1.5.6 changed parsing and chunk grouping; an index written with the old transformer
+        // must not be accepted merely because its size, overlap and embedding fingerprint still match.
+        var previousTransformer = new IndexManifest.Chunker(IndexStores.CHUNKER.maxChunkSize(),
+                IndexStores.CHUNKER.overlapSize(), "provenance-v1");
+        Path previousIndexDir = dir.resolve("previous-transformer-index");
+        try (LuceneIndexStore store = IndexStores.store(previousIndexDir, new FakeTextEmbedder(8), previousTransformer).open()) {
+            store.writeDocument(parsedMarkdown("doc-old-transformer", 1, TestDocuments.MARKDOWN));
+        }
+        try (LuceneIndexStore store = IndexStores.store(previousIndexDir, new FakeTextEmbedder(8)).open()) {
             assertThat(store.state()).isEqualTo(IndexState.INCOMPATIBLE);
         }
     }

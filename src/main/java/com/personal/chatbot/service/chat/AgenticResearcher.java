@@ -1,6 +1,7 @@
 package com.personal.chatbot.service.chat;
 
 import com.embabel.agent.api.common.OperationContext;
+import com.embabel.agent.api.reference.LlmReference;
 import com.embabel.agent.filter.PropertyFilter;
 import com.embabel.agent.rag.tools.SearchDefaults;
 import com.embabel.agent.rag.tools.ToolishRag;
@@ -152,11 +153,12 @@ public class AgenticResearcher {
         // the same number, and this is what holds the model to it.
         SearchBudget budget = new SearchBudget(settings.agenticMaxSearches(), question.messageId(), observations);
         try {
-            // withReference(rag) would register the tools twice (deprecated toolObject() plus tools()) under
-            // two different prefixes; register the flat tool list and the prompt contribution explicitly.
+            // tools() returns bare names since Embabel 1.5.4; prefixedTools applies the reference's
+            // public knowledge_base_* names while tool registration and prompt contribution stay explicit.
             draft = context.ai()
                     .withLlm(LlmOptions.withDefaultLlm().withTemperature(settings.temperature()))
-                    .withTools(CancellableTool.wrapAll(budget.limit(rag.tools()), question.cancellation(), question.messageId()))
+                    .withTools(CancellableTool.wrapAll(budget.limit(LlmReference.prefixedTools(rag)),
+                            question.cancellation(), question.messageId()))
                     .withPromptContributors(List.of(instructions.agenticResearch(), rag))
                     .creating(AgenticDraft.class)
                     .fromPrompt(prompt.buildForAgentic(question.question(), question.effectiveQuery(), question.history(), shownSeed));

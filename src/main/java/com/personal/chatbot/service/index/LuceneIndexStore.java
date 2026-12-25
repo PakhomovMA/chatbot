@@ -8,6 +8,7 @@ import com.embabel.agent.rag.model.ContentRoot;
 import com.embabel.agent.rag.model.NavigableDocument;
 import com.embabel.agent.rag.service.CoreSearchOperations;
 import com.embabel.agent.rag.service.ResultExpander;
+import com.embabel.agent.rag.store.EmbeddingIncompleteException;
 import com.embabel.common.ai.model.EmbeddingService;
 import com.personal.chatbot.exceptions.IndexUnavailableException;
 import com.personal.chatbot.exceptions.IndexWriteException;
@@ -148,13 +149,21 @@ public class LuceneIndexStore implements KnowledgeIndexWriter, IndexStatus, Auto
             EmbeddingAudit.Result<List<String>> result;
             try {
                 result = EmbeddingAudit.record(() -> ops.writeAndChunkDocument(document));
+            } catch (EmbeddingIncompleteException e) {
+                purgeQuietly(ops, document.getUri());
+                int total = e.getEmbeddedCount() + e.getMissingChunkIds().size();
+                String detail = e.getCause() != null ? ": " + e.getCause().getMessage() : "";
+                throw new IndexWriteException("embedding", "Embedded " + e.getEmbeddedCount() + " of " + total
+                        + " chunks" + detail, e);
             } catch (RuntimeException e) {
                 purgeQuietly(ops, document.getUri());
                 throw new IndexWriteException("indexing", "Indexing failed: " + e.getMessage(), e);
             }
             List<String> chunkIds = result.value();
             EmbeddingAudit audit = result.audit();
-            if (!audit.failures().isEmpty() || audit.vectors() < chunkIds.size()) {
+            // Embabel may recover a failed batch by splitting it and retrying. Historical failures are
+            // non-fatal when every returned chunk received a vector; only an actual shortfall breaks INV-09.
+            if (audit.vectors() < chunkIds.size()) {
                 purgeQuietly(ops, document.getUri());
                 Throwable cause = audit.failures().isEmpty() ? null : audit.failures().getFirst();
                 throw new IndexWriteException("embedding", "Embedded " + audit.vectors() + " of " + chunkIds.size()

@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.1.1'
+    id 'org.springframework.boot' version '4.1.4'
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
@@ -21,8 +21,8 @@ repositories {
 
 ext {
     // Verified against Maven Central POMs (see docs/system-plan.md §1.2):
-    // Embabel 1.5.1 is built on Spring Boot 4.1.0 / Spring AI 2.0.0 / Lucene 9.11.1.
-    embabelVersion = '1.5.1'
+    // Embabel 1.5.6 is built on Spring Boot 4.1.1 / Spring AI 2.0.3 / Lucene 9.11.1.
+    embabelVersion = '1.5.6'
     // Same versions Embabel's own ONNX module pins; used by the custom EmbeddingService (Phase 1).
     onnxRuntimeVersion = '1.22.0'
     djlTokenizersVersion = '0.32.0'

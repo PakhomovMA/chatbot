@@ -6,10 +6,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 /**
- * Counts vectors produced and failures raised by the embedding service within a scope. Embabel's
- * batch embedder swallows exceptions and silently indexes chunks without vectors; the ingestion
- * path runs inside {@link #record(Supplier)} and compares the audit with the number of chunks
- * written (docs/system-plan.md §5.4, INV-09).
+ * Counts vectors produced and failures raised by the embedding service within a scope. The ingestion
+ * path runs inside {@link #record(Supplier)} and compares the audit with the number of chunks written,
+ * guarding all-or-nothing ingestion if an upstream batch embedder returns a partial result instead of
+ * raising {@code EmbeddingIncompleteException} (docs/system-plan.md §5.4, INV-09).
  *
  * <p>Embabel embeds a document's batches from more than one thread, so the counter is atomic and the
  * failure list is guarded by its own monitor; the audit is read after the scope ends, but only after
