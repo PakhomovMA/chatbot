@@ -36,7 +36,8 @@ import java.util.Objects;
  */
 public final class ProvenanceChunkTransformer implements ChunkTransformer {
 
-    public static final String TRANSFORMER_VERSION = "provenance-v1";
+    // Included in the index manifest: bump when upstream parsing or chunk grouping changes.
+    public static final String TRANSFORMER_VERSION = "provenance-v2";
 
     public static final String DOCUMENT_ID = "document_id";
     public static final String DOCUMENT_VERSION = "document_version";
@@ -80,9 +81,9 @@ public final class ProvenanceChunkTransformer implements ChunkTransformer {
         metadata.put(SECTION_PATH, sectionPath);
         metadata.put(URTEXT, chunk.getUrtext());
         if (document != null) {
-            // Chunk.uri reads this key. The Lucene store deletes descendants by parent chain OR by uri, and the
-            // parent chain of chunks reloaded from disk is broken (parentId == id), so the uri is what makes
-            // deletion and re-indexing work after a restart.
+            // Chunk.uri reads this key. Keep it pointed at the root document URI: Lucene deletes descendants
+            // by parent chain OR by uri, so the root URI keeps deletion and re-indexing stable after a restart
+            // even when parsed sections carry their own fragment URIs.
             metadata.put(URL, document.getUri());
         }
         Object mediaType = rootMetadata.get(MEDIA_TYPE);

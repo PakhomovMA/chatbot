@@ -159,6 +159,17 @@ class LuceneIndexStoreTest {
         try (LuceneIndexStore store = IndexStores.store(indexDir, new FakeTextEmbedder(8), otherChunker).open()) {
             assertThat(store.state()).isEqualTo(IndexState.INCOMPATIBLE);
         }
+        // Embabel 1.5.6 changed parsing and chunk grouping; an index written with the old transformer
+        // must not be accepted merely because its size, overlap and embedding fingerprint still match.
+        var previousTransformer = new IndexManifest.Chunker(IndexStores.CHUNKER.maxChunkSize(),
+                IndexStores.CHUNKER.overlapSize(), "provenance-v1");
+        Path previousIndexDir = dir.resolve("previous-transformer-index");
+        try (LuceneIndexStore store = IndexStores.store(previousIndexDir, new FakeTextEmbedder(8), previousTransformer).open()) {
+            store.writeDocument(parsedMarkdown("doc-old-transformer", 1, TestDocuments.MARKDOWN));
+        }
+        try (LuceneIndexStore store = IndexStores.store(previousIndexDir, new FakeTextEmbedder(8)).open()) {
+            assertThat(store.state()).isEqualTo(IndexState.INCOMPATIBLE);
+        }
     }
 
     @Test

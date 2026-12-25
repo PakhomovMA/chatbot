@@ -1,6 +1,6 @@
 # chatbot
 
-Local-first RAG / knowledge assistant: Spring Boot 4.1.1 + Embabel 1.5.1 + Ollama (`gemma4:12b`) +
+Local-first RAG / knowledge assistant: Spring Boot 4.1.4 + Embabel 1.5.6 + Ollama (`gemma4:12b`) +
 EmbeddingGemma (in-process ONNX) + Lucene via `embabel-agent-rag-lucene`, Vue 3 UI.
 Key decision: retrieval, parsing, chunking, embedding and indexing are deterministic Spring services;
 Embabel only orchestrates LLM actions on top of them. `docs/system-plan.md` is the authoritative plan
@@ -13,15 +13,15 @@ cache, derivation cache).
 
 Always:
 - Treat `docs/system-plan.md` as the source of truth for scope, contracts, invariants and phase gates;
-  when reality contradicts it, verify against Embabel 1.5.1 sources/POMs, adapt, and record the deviation.
+  when reality contradicts it, verify against Embabel 1.5.6 sources/POMs, adapt, and record the deviation.
 - Run the phase verification gate (`./gradlew clean build`, plus `bootRun` with Ollama when the phase
   touches models) before reporting a phase as done.
-- Verify Embabel API against 1.5.1 before using it (sources jars via Gradle, or the `java-decompiler`
+- Verify Embabel API against 1.5.6 before using it (sources jars via Gradle, or the `java-decompiler`
   MCP); the reference project below is on Embabel 1.0.0 and its API differs.
 
 Ask first:
 - Changing versions of Embabel, Spring AI, Lucene, onnxruntime or DJL — they are pinned to what
-  Embabel 1.5.1 is built against; a mismatch breaks at runtime, not at compile time.
+  Embabel 1.5.6 is built against; a mismatch breaks at runtime, not at compile time.
 - Changing an architectural invariant (INV-01..12) or a public `/api` contract from the plan.
 - Deleting or rewriting anything under `~/.chatbot` (user's index, registry, uploaded originals, models).
 
@@ -82,8 +82,8 @@ Never:
 - Grounding statuses `GROUNDED | PARTIAL | INSUFFICIENT_EVIDENCE`; citations must be a subset of retrieved evidence.
 - Prompts: standing instructions live in `resources/prompts/*.jinja` and reach the model as Embabel
   `PromptContributor`s (system message); history, evidence and the question are assembled in Java (user message).
-  Never put untrusted text (document content, user question, history) into a template model — Jinjava
-  re-interprets substituted values (D16).
+  Never put untrusted text (document content, user question, history) into a template model — templates
+  render trusted application scalars only, independently of nested-interpretation defaults (D16).
 - Index is single-writer (one ingestion worker + write lock); per-document ingestion is all-or-nothing.
 - Index manifest stores the embedding fingerprint; mismatch blocks retrieval until rebuild.
 
