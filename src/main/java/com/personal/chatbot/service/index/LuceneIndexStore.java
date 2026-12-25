@@ -161,7 +161,9 @@ public class LuceneIndexStore implements KnowledgeIndexWriter, IndexStatus, Auto
             }
             List<String> chunkIds = result.value();
             EmbeddingAudit audit = result.audit();
-            if (!audit.failures().isEmpty() || audit.vectors() < chunkIds.size()) {
+            // Embabel may recover a failed batch by splitting it and retrying. Historical failures are
+            // non-fatal when every returned chunk received a vector; only an actual shortfall breaks INV-09.
+            if (audit.vectors() < chunkIds.size()) {
                 purgeQuietly(ops, document.getUri());
                 Throwable cause = audit.failures().isEmpty() ? null : audit.failures().getFirst();
                 throw new IndexWriteException("embedding", "Embedded " + audit.vectors() + " of " + chunkIds.size()

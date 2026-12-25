@@ -13,6 +13,7 @@ import com.personal.chatbot.service.parsing.ProvenanceChunkTransformer;
 import com.personal.chatbot.support.FailingTextEmbedder;
 import com.personal.chatbot.support.FakeTextEmbedder;
 import com.personal.chatbot.support.IndexStores;
+import com.personal.chatbot.support.RecoveringTextEmbedder;
 import com.personal.chatbot.support.TestDocuments;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -86,6 +87,20 @@ class LuceneIndexStoreTest {
             assertThat(store.deleteDocument("kb://documents/doc-1")).isFalse();
             assertThat(store.allChunks()).isEmpty();
             assertThat(store.state()).isEqualTo(IndexState.EMPTY);
+        }
+    }
+
+    @Test
+    void recoveredEmbeddingBatchKeepsFullyEmbeddedDocument() throws Exception {
+        RecoveringTextEmbedder embedder = new RecoveringTextEmbedder(16);
+        try (LuceneIndexStore store = IndexStores.store(null, embedder).open()) {
+            List<String> ids = store.writeDocument(parsedMarkdown("doc-recovered", 1, TestDocuments.MARKDOWN));
+
+            assertThat(embedder.calls()).isGreaterThan(1);
+            assertThat(ids).hasSizeGreaterThanOrEqualTo(2);
+            assertThat(store.allChunks()).hasSize(ids.size());
+            assertThat(store.containsDocument("kb://documents/doc-recovered")).isTrue();
+            assertThat(store.state()).isEqualTo(IndexState.READY);
         }
     }
 
