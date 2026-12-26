@@ -15,7 +15,7 @@ REPORTS = ROOT / "build/reports/rag-eval"
 
 def run_eval(config, report_file):
     subprocess.run(
-        ["./gradlew", "ragEval", "--tests", "*RagEvalTest.hybridRetrievalMeetsRecallTarget",
+        ["./gradlew", "ragEval", "-PskipFrontend", "--tests", "*RagEvalTest.hybridRetrievalMeetsRecallTarget",
          "-Peval.minRecall=0", f"-Peval.reportFile={report_file}",
          *(f"-Peval.{key}={value}" for key, value in config.items())],
         cwd=ROOT, check=True,
@@ -27,7 +27,9 @@ def run_eval(config, report_file):
 
 def main():
     parser = argparse.ArgumentParser(description="Run two retrieval configurations and report paired 95% bootstrap CIs")
-    for arm, embedding, threshold in (("a", "onnx", 0.2830873131752014), ("b", "ollama:embeddinggemma-2", 0.64)):
+    # Match the thresholds in application.yaml and application-embeddinggemma2.yaml.
+    defaults = (("a", "onnx", 0.2830873131752014), ("b", "ollama:embeddinggemma-2", 0.689956545829773))
+    for arm, embedding, threshold in defaults:
         parser.add_argument(f"--{arm}-embedding", default=embedding, help="onnx or ollama:<model> (default: %(default)s)")
         parser.add_argument(f"--{arm}-sufficient-cosine", type=float, default=threshold, help="default: %(default)s")
         parser.add_argument(f"--{arm}-chunk-size", type=int, default=800, help="default: %(default)s")
