@@ -40,6 +40,24 @@ class ComparisonTest(unittest.TestCase):
         self.assertEqual(result["metrics"]["MRR"]["delta"], 0.5)
         self.assertEqual(result["metrics"]["nDCG@10"]["delta"], 0.5)
 
+    def test_matrix_pairs_different_chunking_by_question_id_with_a_bootstrap_interval(self):
+        a = report([outcome("q1", recall=0), outcome("q2")])
+        b = report([outcome("q2"), outcome("q1")])
+        b.update(chunkSize=600, overlap=80)
+
+        with self.assertRaisesRegex(ValueError, "same chunking"):
+            compare_reports(a, b)
+        result = compare_reports(a, b, resamples=1000, allow_different_chunking=True)
+
+        self.assertEqual(result["metrics"]["Recall@5"], {
+            "samples": 2, "a": 0.5, "b": 1.0, "delta": 0.5, "ci95": [0.0, 1.0], "status": "inconclusive",
+        })
+        self.assertIn("A 800/100, B 600/80", render_markdown(result))
+
+    def test_missing_hybrid_outcomes_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "HYBRID outcomes"):
+            paired_outcomes(report([]), report([]))
+
     def test_mismatched_and_duplicate_ids_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "same question IDs"):
             paired_outcomes(report([outcome("q1")]), report([outcome("q2")]))

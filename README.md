@@ -204,7 +204,12 @@ profile (traces via local OpenTelemetry Collector to Langfuse, compose profile `
 Retrieval is deterministic: vector k-NN and BM25 candidates are fused with reciprocal rank fusion
 (`chatbot.retrieval.*`). `evidenceSufficient` is true when the best cosine clears the calibrated
 floor (`sufficient-cosine`, 0.283 for v1). Retrieval quality is measured with `./gradlew ragEval` against
-`src/test/resources/eval` (needs the ONNX model files). `./gradlew answerEval` additionally measures answer
+`src/test/resources/eval` (needs the ONNX model files). Run `uv run --no-project scripts/rag_eval_ab.py` to
+compare ONNX v1 with Ollama `embeddinggemma-2` on those questions. Both models must be available locally.
+The command saves the per-question JSON and a Markdown table with paired 95% bootstrap intervals under
+`build/reports/rag-eval/ab-*/`. Use `--help` for per-arm embedding, threshold and chunking overrides.
+
+`./gradlew answerEval` additionally measures answer
 faithfulness, semantic citation precision/recall and grounding accuracy on 30 frozen system answers, together
 with local Ollama judge/manual agreement; it needs only the judge model and writes
 `build/reports/answer-eval/latest.json`. Override it with `-PanswerEval.judgeLlm=<model>` or

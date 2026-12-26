@@ -972,13 +972,18 @@ class RagEvalTest {
     }
 
     private void writeReport(Report report) throws IOException {
-        Path reports = Path.of("build/reports/rag-eval");
-        Files.createDirectories(reports);
-        String stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(java.time.LocalDateTime.now());
-        Path file = reports.resolve("eval-" + stamp + "-c" + chunkSize + "-o" + overlap + ".json");
+        String reportFile = System.getProperty("eval.reportFile");
+        Path file = reportFile == null ? defaultReportFile() : Path.of(reportFile);
+        Files.createDirectories(file.toAbsolutePath().getParent());
         JsonMapper mapper = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
         Files.writeString(file, mapper.writeValueAsString(report));
         log.info("Eval report written to {}", file.toAbsolutePath());
+    }
+
+    private Path defaultReportFile() {
+        Path reports = Path.of("build/reports/rag-eval");
+        String stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(java.time.LocalDateTime.now());
+        return reports.resolve("eval-" + stamp + "-c" + chunkSize + "-o" + overlap + ".json");
     }
 
     private static String titleOf(Path file) throws IOException {

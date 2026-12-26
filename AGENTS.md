@@ -64,6 +64,9 @@ Never:
 - `./gradlew ragEval` writes per-question reports to `build/reports/rag-eval/`; compare two of them with
   `uv run scripts/compare_rag_eval.py A.json B.json` (standard library only). Its tests,
   `uv run scripts/compare_rag_eval_test.py`, are not on the CI gate: run them when the script changes.
+- `uv run --no-project scripts/rag_eval_ab.py` runs the paired ONNX v1 / Ollama v2 retrieval comparison
+  (both models required) and writes raw JSON and Markdown to `build/reports/rag-eval/ab-*/`.
+  Use `--help` for per-arm overrides.
 
 ## Conventions
 
