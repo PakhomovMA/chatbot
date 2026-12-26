@@ -62,7 +62,8 @@ Never:
 - `./gradlew bootRun` — expect the log line listing discovered Ollama models incl. `gemma4:12b`,
   then `curl 127.0.0.1:8080/actuator/health`.
 - `./gradlew ragEval` writes per-question reports to `build/reports/rag-eval/`; compare two of them with
-  `uv run scripts/compare_rag_eval.py A.json B.json` (standard library only). Its tests,
+  `uv run scripts/compare_rag_eval.py A.json B.json` (standard library only). Use
+  `-Peval.sufficientCosine` to evaluate an experimental threshold. The comparison script tests,
   `uv run scripts/compare_rag_eval_test.py`, are not on the CI gate: run them when the script changes.
 - `uv run --no-project scripts/rag_eval_ab.py` runs the paired ONNX v1 / Ollama v2 retrieval comparison
   (both models required) and writes raw JSON and Markdown to `build/reports/rag-eval/ab-*/`.
@@ -95,6 +96,8 @@ Never:
   render trusted application scalars only, independently of nested-interpretation defaults (D16).
 - Index is single-writer (one ingestion worker + write lock); per-document ingestion is all-or-nothing.
 - Index manifest stores the embedding fingerprint; mismatch blocks retrieval until rebuild.
+- Retrieval selects the evidence threshold from `EmbeddingCalibration` using the full active embedding
+  fingerprint. Unknown fingerprints report `DEGRADED` health and retrieval marks evidence as insufficient.
 
 ## Git workflow
 

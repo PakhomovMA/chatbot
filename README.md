@@ -36,8 +36,8 @@ Without these files the app refuses to start and prints the same instructions. A
 note that the two providers produce different index fingerprints.
 
 **EmbeddingGemma 2** (opt-in): `ollama pull embeddinggemma-2`, then run with
-`SPRING_PROFILES_ACTIVE=embeddinggemma2`. The profile switches to the Ollama provider and to the
-`sufficient-cosine` set for that model; the existing index becomes `INCOMPATIBLE` and needs
+`SPRING_PROFILES_ACTIVE=embeddinggemma2`. The profile selects the Ollama model and retrieval
+automatically looks up its calibration. The existing index becomes `INCOMPATIBLE` and needs
 `POST /api/knowledge-base/reindex`. On Eval 2.0 (`docs/eval-log.md`, 2026-11-24) Recall@5, MRR and nDCG@10
 are inconclusive between v1 and v2, while v2 separates answerable from unanswerable questions better
 (it marks fewer near-topic negatives as sufficient at a cost of ~5 % of answerable ones). It needs Ollama,
@@ -138,8 +138,8 @@ original question. The original question still controls the answer language and 
 as a context hint to agentic research. SSE reports stage `rewriting`; deterministic diagnostics show the
 search text in `query`. See `docs/eval-log.md` for the paired retrieval comparison and real conversation tests.
 
-**Widening a weak search** (`chatbot.chat.expand-search.strategy`, default `REWRITE`): when the first retrieval's
-best cosine stays under `chatbot.retrieval.sufficient-cosine`, the planner inserts a second pass before drafting
+**Widening a weak search** (`chatbot.chat.expand-search.strategy`, default `REWRITE`): when the first retrieval
+finds insufficient evidence, the planner inserts a second pass before drafting
 (`expandSearch`, stage `expanding`). `REWRITE` asks the model for other ways to ask the question, `HYDE` for the
 passage it would expect to find, `NEIGHBOURS` re-reads with a wider window, `NONE` switches the branch off. The
 passes are merged by reciprocal rank and answered as one evidence list; the merged search is its own retrieval
@@ -203,7 +203,14 @@ profile (traces via local OpenTelemetry Collector to Langfuse, compose profile `
 
 Retrieval is deterministic: vector k-NN and BM25 candidates are fused with reciprocal rank fusion
 (`chatbot.retrieval.*`). `evidenceSufficient` is true when the best cosine clears the calibrated
-floor (`sufficient-cosine`, 0.283 for v1). Retrieval quality is measured with `./gradlew ragEval` against
+floor for the active embedding fingerprint (0.283 for ONNX v1, 0.690 for Ollama v2).
+The legacy `chatbot.retrieval.sufficient-cosine` setting can be removed. Check
+`GET /actuator/health/embedding` for the effective `sufficientCosine`. An uncalibrated fingerprint
+(including Ollama v1) reports `DEGRADED` and retrieval continues to return hits with
+`evidenceSufficient: false`. Use `-Peval.sufficientCosine` to evaluate an experimental threshold
+before adding calibration for a new fingerprint.
+
+Retrieval quality is measured with `./gradlew ragEval` against
 `src/test/resources/eval` (needs the ONNX model files). Run `uv run --no-project scripts/rag_eval_ab.py` to
 compare ONNX v1 with Ollama `embeddinggemma-2` on those questions. Both models must be available locally.
 The command saves the per-question JSON and a Markdown table with paired 95% bootstrap intervals under

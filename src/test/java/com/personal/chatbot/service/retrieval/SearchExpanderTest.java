@@ -1,5 +1,6 @@
 package com.personal.chatbot.service.retrieval;
 
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.personal.chatbot.config.ChatbotProperties;
 import com.personal.chatbot.models.retrieval.ExpansionStrategy;
 import com.personal.chatbot.models.retrieval.Provenance;
@@ -26,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SearchExpanderTest {
 
     private static final ChatbotProperties.Retrieval SETTINGS =
-            new ChatbotProperties.Retrieval(4, 3, 60, 0.0, 0.0, 0.5, 0, 1.0, 200);
+            new ChatbotProperties.Retrieval(4, 3, 60, 0.0, 0.0, 0, 1.0, 200);
 
     private final RetrievalTraceStore traces = new RetrievalTraceStore(20);
     private final List<RetrievalQuery> asked = new ArrayList<>();
@@ -47,7 +48,7 @@ class SearchExpanderTest {
             asked.add(query);
             return result(query.query(), rankings.getOrDefault(query.query(), List.of()));
         };
-        return new SearchExpander(retriever, traces, SETTINGS);
+        return new SearchExpander(retriever, traces, SETTINGS, new EmbeddingCalibration(0.5));
     }
 
     @Test
@@ -144,7 +145,7 @@ class SearchExpanderTest {
         RetrievedChunk neighbour = new RetrievedChunk("c4", "text of c4", provenance("c4"), null, null, 1.0, 1, "c3");
         Retriever retriever = query -> new RetrievalResult(UUID.randomUUID().toString(), query.query(), RetrievalMode.HYBRID,
                 4, 12, List.of(hit, neighbour), true, 0.6, new RetrievalTimings(1, 1, 0, 2), Instant.now());
-        SearchExpander expander = new SearchExpander(retriever, traces, SETTINGS);
+        SearchExpander expander = new SearchExpander(retriever, traces, SETTINGS, new EmbeddingCalibration(0.5));
         RetrievalResult first = result("q", List.of("c9"));
 
         RetrievalResult merged;

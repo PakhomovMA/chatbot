@@ -67,7 +67,7 @@ class AnswerCacheChatTest extends AbstractChatbotIntegrationTest {
         // The fake embedder scores every passage below the calibrated floor. Lowered, any hit counts as
         // sufficient evidence: there is no widening second pass to stub, and a model declaring the
         // evidence insufficient can be told apart from a retrieval that found too little.
-        registry.add("chatbot.retrieval.sufficient-cosine", () -> "-1.0");
+        registry.add("test.retrieval.sufficient-cosine", () -> "-1.0");
     }
 
     @Autowired

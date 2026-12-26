@@ -1,6 +1,7 @@
 package com.personal.chatbot.service.retrieval;
 
 import com.personal.chatbot.config.ChatbotProperties;
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.personal.chatbot.models.retrieval.QuestionDecomposition;
 import com.personal.chatbot.models.retrieval.RetrievalQuery;
 import com.personal.chatbot.models.retrieval.RetrievalResult;
@@ -34,11 +35,14 @@ public class SubQuestionSearch {
 
     private final RetrievalTraceStore traces;
     private final ChatbotProperties.Retrieval settings;
+    private final EmbeddingCalibration calibration;
     private final DocumentSpread spread;
 
-    public SubQuestionSearch(RetrievalTraceStore traces, ChatbotProperties.Retrieval settings) {
+    public SubQuestionSearch(RetrievalTraceStore traces, ChatbotProperties.Retrieval settings,
+                             EmbeddingCalibration calibration) {
         this.traces = traces;
         this.settings = settings;
+        this.calibration = calibration;
         this.spread = new DocumentSpread(settings.maxDocumentShare());
     }
 
@@ -90,7 +94,7 @@ public class SubQuestionSearch {
         return new RetrievalResult(UUID.randomUUID().toString(),
                 PassFusion.query(whole.query().strip(), subQuestions), first.mode(), topK,
                 passes.stream().mapToInt(RetrievalResult::candidates).sum(), hits,
-                RetrievalService.sufficient(hits, maxVector, settings.sufficientCosine()), maxVector,
+                RetrievalService.sufficient(hits, maxVector, calibration), maxVector,
                 PassDiagnostics.timings(passes, tookMs), Instant.now(), null,
                 new QuestionDecomposition(subQuestions, merged.addedHits(), tookMs));
     }

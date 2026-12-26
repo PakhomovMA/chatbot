@@ -66,7 +66,7 @@ class DecomposeAndCompareChatTest extends AbstractChatbotIntegrationTest {
         registry.add("chatbot.chat.compare-sources.enabled", () -> "true");
         // Exercise the interaction with 9a: a valid split prevents widening, an unusable one permits it.
         registry.add("chatbot.chat.expand-search.strategy", () -> "REWRITE");
-        registry.add("chatbot.retrieval.sufficient-cosine", () -> "0.99");
+        registry.add("test.retrieval.sufficient-cosine", () -> "0.99");
     }
 
     @Autowired

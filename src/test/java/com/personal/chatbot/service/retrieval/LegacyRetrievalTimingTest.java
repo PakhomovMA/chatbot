@@ -1,5 +1,6 @@
 package com.personal.chatbot.service.retrieval;
 
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.personal.chatbot.config.ChatbotProperties;
 import com.personal.chatbot.models.retrieval.*;
 import com.personal.chatbot.observability.RetrievalStrategy;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * this test moves it (docs/observability-plan.md §4.3).
  */
 class LegacyRetrievalTimingTest {
-    private final ChatbotProperties.Retrieval settings = new ChatbotProperties.Retrieval(4, 3, 60, 0, 0, .5, 0, 1, 20);
+    private final ChatbotProperties.Retrieval settings = new ChatbotProperties.Retrieval(4, 3, 60, 0, 0, 0, 1, 20);
     private final RetrievalTraceStore traces = new RetrievalTraceStore(20);
     private final RetrievalResult first = pass(new RetrievalTimings(4, 3, 2, 12));
     private final TestObservations observed = TestObservations.create();
@@ -33,7 +34,7 @@ class LegacyRetrievalTimingTest {
 
     @Test
     void emptyExpansionRecordsOnlyQueryBuildTimeAndKeepsOriginalTotal() {
-        var expander = new SearchExpander(_ -> { throw new AssertionError("No extra search expected"); }, traces, settings);
+        var expander = new SearchExpander(_ -> { throw new AssertionError("No extra search expected"); }, traces, settings, new EmbeddingCalibration(0.5));
         RetrievalResult result;
         try (RetrievalWorkflow workflow = afterModelCall(RetrievalStrategy.EXPANSION, 25)) {
             result = expander.expand(RetrievalQuery.of("whole"), first, ExpansionStrategy.REWRITE, List.of(" "), workflow);
@@ -47,7 +48,7 @@ class LegacyRetrievalTimingTest {
 
     @Test
     void undecomposedFallbackDropsBuildTimeAndReturnsUnmarkedOriginal() {
-        var search = new SubQuestionSearch(traces, settings);
+        var search = new SubQuestionSearch(traces, settings, new EmbeddingCalibration(0.5));
         RetrievalResult result;
         try (RetrievalWorkflow workflow = afterModelCall(RetrievalStrategy.DECOMPOSITION, 999)) {
             result = search.search(RetrievalQuery.of("whole"), List.of("whole", " "), workflow,
@@ -64,7 +65,7 @@ class LegacyRetrievalTimingTest {
         var second = pass(new RetrievalTimings(40, 30, 20, 120));
         RetrievalResult expanded;
         try (RetrievalWorkflow workflow = afterModelCall(RetrievalStrategy.EXPANSION, 25)) {
-            expanded = new SearchExpander(_ -> second, traces, settings)
+            expanded = new SearchExpander(_ -> second, traces, settings, new EmbeddingCalibration(0.5))
                     .expand(RetrievalQuery.of("whole"), first, ExpansionStrategy.REWRITE, List.of("extra"), workflow);
             workflow.succeeded();
         }
@@ -73,7 +74,7 @@ class LegacyRetrievalTimingTest {
 
         RetrievalResult decomposed;
         try (RetrievalWorkflow workflow = afterModelCall(RetrievalStrategy.DECOMPOSITION, 35)) {
-            decomposed = new SubQuestionSearch(traces, settings).search(RetrievalQuery.of("whole"),
+            decomposed = new SubQuestionSearch(traces, settings, new EmbeddingCalibration(0.5)).search(RetrievalQuery.of("whole"),
                     List.of("part"), workflow, _ -> List.of(first, second));
             workflow.succeeded();
         }
@@ -88,7 +89,7 @@ class LegacyRetrievalTimingTest {
      */
     @Test
     void theBranchIsStillBeingMeasuredWhenTheLegacyProjectionHasStoppedCounting() {
-        var expander = new SearchExpander(_ -> pass(new RetrievalTimings(1, 1, 0, 2)), traces, settings);
+        var expander = new SearchExpander(_ -> pass(new RetrievalTimings(1, 1, 0, 2)), traces, settings, new EmbeddingCalibration(0.5));
         RetrievalResult expanded;
         try (RetrievalWorkflow workflow = afterModelCall(RetrievalStrategy.EXPANSION, 25)) {
             expanded = expander.expand(RetrievalQuery.of("whole"), first, ExpansionStrategy.REWRITE,

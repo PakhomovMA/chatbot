@@ -1,6 +1,7 @@
 package com.personal.chatbot.service.retrieval;
 
 import com.personal.chatbot.config.ChatbotProperties;
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.personal.chatbot.models.retrieval.ExpansionStrategy;
 import com.personal.chatbot.models.retrieval.RetrievalQuery;
 import com.personal.chatbot.models.retrieval.RetrievalResult;
@@ -28,12 +29,15 @@ public class SearchExpander {
     private final Retriever retriever;
     private final RetrievalTraceStore traces;
     private final ChatbotProperties.Retrieval settings;
+    private final EmbeddingCalibration calibration;
     private final DocumentSpread spread;
 
-    public SearchExpander(Retriever retriever, RetrievalTraceStore traces, ChatbotProperties.Retrieval settings) {
+    public SearchExpander(Retriever retriever, RetrievalTraceStore traces, ChatbotProperties.Retrieval settings,
+                          EmbeddingCalibration calibration) {
         this.retriever = retriever;
         this.traces = traces;
         this.settings = settings;
+        this.calibration = calibration;
         this.spread = new DocumentSpread(settings.maxDocumentShare());
     }
 
@@ -104,7 +108,7 @@ public class SearchExpander {
         return new RetrievalResult(UUID.randomUUID().toString(),
                 PassFusion.query(first.query(), extraQueries), first.mode(), topK,
                 passes.stream().mapToInt(RetrievalResult::candidates).sum(), hits,
-                RetrievalService.sufficient(hits, maxVector, settings.sufficientCosine()), maxVector,
+                RetrievalService.sufficient(hits, maxVector, calibration), maxVector,
                 PassDiagnostics.timings(passes, first.timings().totalMs() + tookMs), Instant.now(),
                 new SearchExpansion(strategy, extraQueries, merged.addedHits(), tookMs));
     }

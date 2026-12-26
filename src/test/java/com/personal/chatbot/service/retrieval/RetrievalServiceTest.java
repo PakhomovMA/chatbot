@@ -1,5 +1,6 @@
 package com.personal.chatbot.service.retrieval;
 
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.embabel.agent.rag.model.NavigableDocument;
 import com.personal.chatbot.config.ChatbotProperties;
 import com.personal.chatbot.exceptions.IndexUnavailableException;
@@ -72,7 +73,7 @@ class RetrievalServiceTest {
     void setUp() throws Exception {
         store = IndexStores.store(null, new FakeTextEmbedder(32)).open();
         traces = new RetrievalTraceStore(50);
-        service = new RetrievalService(store, traces, properties(0.3), TestObservations.retrieval());
+        service = new RetrievalService(store, traces, properties(0), new EmbeddingCalibration(0.3), TestObservations.retrieval());
         store.writeDocument(parsed("runbook", "Payments Runbook", TestDocuments.MARKDOWN));
         store.writeDocument(parsed("deploy", "Deployment Guide", DEPLOY_DOC));
         store.writeDocument(parsed("handbook", "On-call Handbook", HANDBOOK_DOC));
@@ -83,12 +84,8 @@ class RetrievalServiceTest {
         store.close();
     }
 
-    private ChatbotProperties.Retrieval properties(double sufficientCosine) {
-        return properties(sufficientCosine, 0);
-    }
-
-    private ChatbotProperties.Retrieval properties(double sufficientCosine, int expandNeighbours) {
-        return new ChatbotProperties.Retrieval(5, 3, 60, -1.0, 0.0, sufficientCosine, expandNeighbours, 1.0, 50);
+    private ChatbotProperties.Retrieval properties(int expandNeighbours) {
+        return new ChatbotProperties.Retrieval(5, 3, 60, -1.0, 0.0, expandNeighbours, 1.0, 50);
     }
 
     private NavigableDocument parsed(String id, String title, String markdown) throws Exception {
@@ -156,9 +153,21 @@ class RetrievalServiceTest {
         assertThat(lenient.maxVectorScore()).isGreaterThan(0.3);
         assertThat(lenient.evidenceSufficient()).isTrue();
 
-        RetrievalService strict = new RetrievalService(store, traces, properties(0.999), TestObservations.retrieval());
+        RetrievalService strict = new RetrievalService(store, traces, properties(0), new EmbeddingCalibration(0.999), TestObservations.retrieval());
         assertThat(strict.search(RetrievalQuery.of("systemctl restart payments")).evidenceSufficient()).isFalse();
         assertThat(service.search(new RetrievalQuery("systemctl", null, RetrievalMode.TEXT, null)).evidenceSufficient()).isFalse();
+    }
+
+    @Test
+    void uncalibratedEmbeddingsStillFindHitsButNeverMarkThemSufficient() {
+        var uncalibrated = new RetrievalService(store, traces, properties(0),
+                EmbeddingCalibration.forFingerprint(store.fingerprint()), TestObservations.retrieval());
+
+        RetrievalResult result = uncalibrated.search(RetrievalQuery.of("systemctl restart payments"));
+
+        assertThat(result.hits()).isNotEmpty();
+        assertThat(result.maxVectorScore()).isGreaterThan(0.3);
+        assertThat(result.evidenceSufficient()).isFalse();
     }
 
     @Test
@@ -166,7 +175,7 @@ class RetrievalServiceTest {
         RetrievalQuery query = new RetrievalQuery("secondary on-call responsibilities", 2, RetrievalMode.VECTOR, null);
         List<RetrievedChunk> plain = service.search(query).hits();
 
-        RetrievalService expanding = new RetrievalService(store, traces, properties(0.3, 1), TestObservations.retrieval());
+        RetrievalService expanding = new RetrievalService(store, traces, properties(1), new EmbeddingCalibration(0.3), TestObservations.retrieval());
         List<RetrievedChunk> expanded = expanding.search(query).hits();
 
         assertThat(expanded).filteredOn(RetrievedChunk::isHit).containsExactlyElementsOf(plain);
@@ -191,11 +200,11 @@ class RetrievalServiceTest {
     void unavailableIndexIsReported() {
         store.close();
         try (LuceneIndexStore other = IndexStores.store(null, new FakeTextEmbedder(8)).open()) {
-            RetrievalService empty = new RetrievalService(other, traces, properties(0.5), TestObservations.retrieval());
+            RetrievalService empty = new RetrievalService(other, traces, properties(0), new EmbeddingCalibration(0.5), TestObservations.retrieval());
             assertThat(empty.search(RetrievalQuery.of("anything")).hits()).isEmpty();
         }
         LuceneIndexStore closed = IndexStores.store(null, new FakeTextEmbedder(8));
-        RetrievalService unopened = new RetrievalService(closed, traces, properties(0.5), TestObservations.retrieval());
+        RetrievalService unopened = new RetrievalService(closed, traces, properties(0), new EmbeddingCalibration(0.5), TestObservations.retrieval());
         assertThatThrownBy(() -> unopened.search(RetrievalQuery.of("x"))).isInstanceOf(IndexUnavailableException.class);
     }
 }

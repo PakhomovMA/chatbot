@@ -13,6 +13,7 @@ import com.personal.chatbot.models.agent.SubQuestions;
 import com.personal.chatbot.models.agent.UserQuestion;
 import com.personal.chatbot.models.chat.AnswerLanguage;
 import com.personal.chatbot.models.chat.ConversationTurn;
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.personal.chatbot.models.embedding.EmbeddingFingerprint;
 import com.personal.chatbot.models.index.IndexManifest;
 import com.personal.chatbot.models.knowledge.Document;
@@ -144,7 +145,7 @@ class RagEvalTest {
     }
 
     record Report(Instant at, String fingerprint, int chunkSize, int overlap, int chunks, long splitSeed,
-                  CalibrationSummary calibration, List<ModeSummary> summary, List<QuestionOutcome> outcomes,
+                  double sufficientCosine, CalibrationSummary calibration, List<ModeSummary> summary, List<QuestionOutcome> outcomes,
                   List<ExpansionSummary> expansion) {
     }
 
@@ -191,7 +192,6 @@ class RagEvalTest {
     private final int chunkSize = Integer.getInteger("eval.chunkSize", 800);
     private final int overlap = Integer.getInteger("eval.overlap", 100);
     private final double minRecall = Double.parseDouble(System.getProperty("eval.minRecall", "0.8"));
-    private final double sufficientCosine = Double.parseDouble(System.getProperty("eval.sufficientCosine", "0.2830873131752014"));
     /** The production chatbot.retrieval.max-document-share; sweep it with -Peval.maxDocumentShare. */
     private final double maxDocumentShare = Double.parseDouble(System.getProperty("eval.maxDocumentShare", "0.6"));
 
@@ -202,6 +202,7 @@ class RagEvalTest {
     private LuceneIndexStore store;
     private RetrievalService retrieval;
     private ChatbotProperties.Retrieval retrievalSettings;
+    private EmbeddingCalibration retrievalCalibration;
     private EvalQuestionSet questionSet;
     private Map<String, String> documentIdsByKey;
     private Map<String, String> splitById;
@@ -233,11 +234,18 @@ class RagEvalTest {
                 TestObservations.embedding(backend.provider(), backend.modelName()));
         embeddings.warmUp();
         EmbeddingFingerprint fingerprint = embeddings.fingerprint();
+        String override = System.getProperty("eval.sufficientCosine");
+        double threshold = override != null ? Double.parseDouble(override)
+                : EmbeddingCalibration.forFingerprint(fingerprint).sufficientCosine().orElseThrow(() ->
+                        new IllegalArgumentException("No retrieval calibration for " + fingerprint.value()
+                                + "; pass -Peval.sufficientCosine to evaluate an experimental threshold"));
+        retrievalCalibration = new EmbeddingCalibration(threshold);
         store = new LuceneIndexStore(dir.resolve("index"), new EmbabelEmbeddingServiceAdapter(embeddings), fingerprint,
                 new IndexManifest.Chunker(chunkSize, overlap, ProvenanceChunkTransformer.TRANSFORMER_VERSION), 16,
                 new ProvenanceChunkTransformer()).open();
-        retrievalSettings = new ChatbotProperties.Retrieval(8, 3, 60, 0.0, 0.0, sufficientCosine, 0, maxDocumentShare, 500);
-        retrieval = new RetrievalService(store, new RetrievalTraceStore(500), retrievalSettings, TestObservations.retrieval());
+        retrievalSettings = new ChatbotProperties.Retrieval(8, 3, 60, 0.0, 0.0, 0, maxDocumentShare, 500);
+        retrieval = new RetrievalService(store, new RetrievalTraceStore(500), retrievalSettings, retrievalCalibration,
+                TestObservations.retrieval());
 
         questionSet = EvalFixtures.questions();
         EvalCalibration.Split split = EvalCalibration.split(questionSet.questions(), SPLIT_SEED);
@@ -288,7 +296,8 @@ class RagEvalTest {
             summaries.add(evaluate(mode, outcomes));
         }
         Report report = new Report(Instant.now().truncatedTo(ChronoUnit.SECONDS), embeddings.fingerprint().value(),
-                chunkSize, overlap, store.info().chunkCount(), SPLIT_SEED, calibrate(outcomes), summaries, outcomes, List.of());
+                chunkSize, overlap, store.info().chunkCount(), SPLIT_SEED, retrievalCalibration.sufficientCosine().orElseThrow(),
+                calibrate(outcomes), summaries, outcomes, List.of());
         writeReport(report);
         for (ModeSummary summary : summaries) {
             log.info(String.format(Locale.ROOT,
@@ -436,8 +445,9 @@ class RagEvalTest {
     }
 
     private ExpansionSummary measureExpansion(int expandNeighbours) {
-        var settings = new ChatbotProperties.Retrieval(8, 3, 60, 0.0, 0.0, sufficientCosine, expandNeighbours, maxDocumentShare, 500);
-        RetrievalService service = new RetrievalService(store, new RetrievalTraceStore(500), settings, TestObservations.retrieval());
+        var settings = new ChatbotProperties.Retrieval(8, 3, 60, 0.0, 0.0, expandNeighbours, maxDocumentShare, 500);
+        RetrievalService service = new RetrievalService(store, new RetrievalTraceStore(500), settings, retrievalCalibration,
+                TestObservations.retrieval());
         GroundedAnswerPrompt prompt = new GroundedAnswerPrompt(EVIDENCE_CHAR_BUDGET, 0, AnswerLanguage.EN);
         int positives = 0;
         double recallHits = 0;
@@ -540,7 +550,7 @@ class RagEvalTest {
 
     private StrategySummary measureStrategy(String setName, QuestionSet questions, ExpansionStrategy strategy,
                                             boolean forced, @Nullable EvalQueryWriter writer) {
-        SearchExpander expander = new SearchExpander(retrieval, new RetrievalTraceStore(500), retrievalSettings);
+        SearchExpander expander = new SearchExpander(retrieval, new RetrievalTraceStore(500), retrievalSettings, retrievalCalibration);
         var metrics = TestObservations.create();
         var derivations = DerivationCaches.serving(metrics);
         var settings = ChatSettings.of(new ChatbotProperties.ExpandSearch(strategy, EXPANSION_QUERIES),
@@ -748,7 +758,7 @@ class RagEvalTest {
                                                       List<Map<String, Object>> outcomes) {
         GroundedAnswerPrompt prompt = new GroundedAnswerPrompt(EVIDENCE_CHAR_BUDGET, 0, AnswerLanguage.EN);
         QuestionDecomposer decomposer = new QuestionDecomposer(retrieval,
-                new SubQuestionSearch(new RetrievalTraceStore(500), retrievalSettings), prompt,
+                new SubQuestionSearch(new RetrievalTraceStore(500), retrievalSettings, retrievalCalibration), prompt,
                 new GroundingInstructions(4, EXPANSION_QUERIES, 3, 4),
                 ChatSettings.of(ChatSettings.NO_EXPANSION, new ChatbotProperties.Decompose(true, 3, 4),
                         ChatSettings.NO_COMPARISON),

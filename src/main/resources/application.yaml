@@ -54,7 +54,6 @@ chatbot:
     rrf-k: 60
     min-cosine: 0.0                      # vector noise floor (plain cosine)
     min-text-score: 0.0                  # BM25 is corpus-relative: rank only
-    sufficient-cosine: 0.2830873131752014 # Eval 2.0: calibration split at the production top-k, 800/100 (docs/eval-log.md, 2026-11-24)
     expand-neighbours: 0                 # section chunks shown on each side of every hit (0 = off); also the agentic search tools
     # Share of the returned hits one document may fill while another still has candidates. BM25 matches a
     # document's own name in nearly every chunk of it, so a question naming two documents gets a lexical
@@ -81,7 +80,7 @@ chatbot:
     max-conversations: 1000
     conversation-ttl: 24h
     expand-search:
-      # Second retrieval pass when the first one stays under sufficient-cosine (Phase 9a):
+      # Second retrieval pass when the first finds insufficient evidence (Phase 9a):
       # NONE | NEIGHBOURS (wider reading window) | REWRITE (the model rephrases) | HYDE (the model
       # writes the passage it expects). REWRITE measured best; NONE removes the extra model call on
       # questions the corpus cannot answer (docs/eval-log.md).
@@ -166,6 +165,8 @@ management:
   endpoint:
     health:
       show-details: always
+      status:
+        order: down,out-of-service,degraded,up,unknown
   # The other half of the tracing switch (docs/observability-plan.md §6): the Embabel flag below stops
   # its own spans, this one stops Boot from building an OpenTelemetry SDK at all. Together they are
   # what makes the default hermetic — no exporter, no batch processor, no trace pipeline to be up or

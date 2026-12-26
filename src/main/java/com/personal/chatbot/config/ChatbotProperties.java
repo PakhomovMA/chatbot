@@ -122,7 +122,6 @@ public record ChatbotProperties(
      * @param rrfK                reciprocal-rank-fusion constant
      * @param minCosine           noise floor for the vector facet
      * @param minTextScore        noise floor for normalised BM25 (0 = rank only, as recommended by Embabel)
-     * @param sufficientCosine    best-hit cosine at or above which retrieval counts as sufficient evidence
      * @param expandNeighbours    chunks fetched on each side of every hit as continuation context (0 = off)
      * @param maxDocumentShare    share of the returned hits one document may fill while another has
      *                            candidates left; 1.0 lets a single document take them all
@@ -134,7 +133,6 @@ public record ChatbotProperties(
             @Min(0) @DefaultValue("60") int rrfK,
             @DefaultValue("0.0") double minCosine,
             @DefaultValue("0.0") double minTextScore,
-            @DefaultValue("0.2830873131752014") double sufficientCosine,
             @Min(0) @DefaultValue("0") int expandNeighbours,
             @DecimalMin("0.1") @DecimalMax("1.0") @DefaultValue("0.6") double maxDocumentShare,
             @Min(1) @DefaultValue("200") int traceBufferSize
@@ -185,7 +183,7 @@ public record ChatbotProperties(
 
     /**
      * The {@code expandSearch} branch of the agent (docs/system-plan.md Phase 9a): when the first
-     * retrieval's best cosine stays under {@code retrieval.sufficient-cosine}, search once more with a
+     * retrieval's evidence is insufficient under the active embedding calibration, search once more with a
      * widened query and answer from the merged evidence. NEIGHBOURS widens the reading window and costs
      * nothing extra; REWRITE and HYDE cost one model call, paid only on questions the corpus answers badly.
      *

@@ -1,5 +1,6 @@
 package com.personal.chatbot.config;
 
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.personal.chatbot.service.embedding.EmbabelEmbeddingServiceAdapter;
 import com.personal.chatbot.service.embedding.KnowledgeEmbeddingService;
 import com.personal.chatbot.service.embedding.PromptedEmbeddingService;
@@ -51,6 +52,11 @@ class EmbeddingConfiguration {
     @Bean
     EmbeddingService knowledgeEmbabelEmbeddingService(KnowledgeEmbeddingService service) {
         return new EmbabelEmbeddingServiceAdapter(service);
+    }
+
+    @Bean
+    EmbeddingCalibration embeddingCalibration(KnowledgeEmbeddingService service) {
+        return EmbeddingCalibration.forFingerprint(service.fingerprint());
     }
 
     /**
