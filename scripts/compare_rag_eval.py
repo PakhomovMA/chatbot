@@ -14,8 +14,8 @@ PRIMARY_METRICS = ["Recall@5", "MRR", "nDCG@10"]
 THRESHOLD_SPLIT = "validation"
 
 
-def paired_outcomes(a, b, mode="HYBRID"):
-    if a["chunkSize"] != b["chunkSize"] or a["overlap"] != b["overlap"]:
+def paired_outcomes(a, b, mode="HYBRID", *, allow_different_chunking=False):
+    if not allow_different_chunking and (a["chunkSize"], a["overlap"]) != (b["chunkSize"], b["overlap"]):
         raise ValueError("Reports must use the same chunking")
     a_rows = [row for row in a["outcomes"] if row["mode"] == mode]
     b_rows = [row for row in b["outcomes"] if row["mode"] == mode]
@@ -29,6 +29,8 @@ def paired_outcomes(a, b, mode="HYBRID"):
     b_by_id = {row["id"]: row for row in b_rows}
     if a_by_id.keys() != b_by_id.keys():
         raise ValueError("Reports must contain the same question IDs")
+    if not a_by_id:
+        raise ValueError(f"Reports must contain {mode} outcomes")
     pairs = [(a_by_id[id], b_by_id[id]) for id in sorted(a_by_id)]
     for a_row, b_row in pairs:
         if a_row["negative"] != b_row["negative"] or a_row.get("split") != b_row.get("split"):
@@ -74,7 +76,8 @@ def bootstrap_metric(pairs, field, negative, resamples, seed, split=None):
         sample = [values[rng.randrange(len(values))] for _ in values]
         deltas.append(sum(b - a for a, b in sample) / len(sample))
     ci = percentile_ci(deltas, resamples)
-    return {"samples": len(values), "delta": delta, "ci95": ci, "status": status_of(ci)}
+    return {"samples": len(values), "delta": delta, "ci95": ci, "status": status_of(ci),
+            "a": sum(a for a, _ in values) / len(values), "b": sum(b for _, b in values) / len(values)}
 
 
 def auc(rows):
@@ -108,8 +111,8 @@ def bootstrap_auc(pairs, resamples, seed):
             "a": a_value, "b": b_value}
 
 
-def compare_reports(a, b, resamples=RESAMPLES, seed=SEED):
-    pairs = paired_outcomes(a, b)
+def compare_reports(a, b, resamples=RESAMPLES, seed=SEED, *, allow_different_chunking=False):
+    pairs = paired_outcomes(a, b, allow_different_chunking=allow_different_chunking)
     definitions = [
         ("Recall@5", "recallAt5", False, None),
         ("MRR", "reciprocalRank", False, None),
@@ -138,6 +141,8 @@ def compare_reports(a, b, resamples=RESAMPLES, seed=SEED):
         "bFingerprint": b["fingerprint"],
         "chunkSize": a["chunkSize"],
         "overlap": a["overlap"],
+        "bChunkSize": b["chunkSize"],
+        "bOverlap": b["overlap"],
         "splitSeed": a.get("splitSeed"),
         "seed": seed,
         "resamples": resamples,
@@ -151,23 +156,26 @@ def compare_reports(a, b, resamples=RESAMPLES, seed=SEED):
 
 
 def metric_rows(metrics):
-    lines = ["| Metric | N | B−A | 95% CI | Status |", "|---|---:|---:|---:|---|"]
+    lines = ["| Metric | N | A | B | B−A | 95% CI | Status |", "|---|---:|---:|---:|---:|---:|---|"]
     for name, metric in metrics.items():
         if metric["delta"] is None:
-            lines.append(f"| {name} | 0 | n/a | n/a | not-applicable |")
+            lines.append(f"| {name} | 0 | n/a | n/a | n/a | n/a | not-applicable |")
         else:
             low, high = metric["ci95"]
-            lines.append(f"| {name} | {metric['samples']} | {metric['delta']:.4f} | "
+            lines.append(f"| {name} | {metric['samples']} | {metric['a']:.4f} | {metric['b']:.4f} | {metric['delta']:.4f} | "
                          f"[{low:.4f}, {high:.4f}] | {metric['status']} |")
     return lines
 
 
 def render_markdown(result):
+    a_chunking = f"{result['chunkSize']}/{result['overlap']}"
+    b_chunking = f"{result['bChunkSize']}/{result['bOverlap']}"
+    chunking = a_chunking if a_chunking == b_chunking else f"A {a_chunking}, B {b_chunking}"
     lines = [
         f"A: `{result['aFingerprint']}`  ",
         f"B (minus A): `{result['bFingerprint']}`",
         "",
-        f"Chunking: {result['chunkSize']}/{result['overlap']}; paired bootstrap: "
+        f"Chunking: {chunking}; paired bootstrap: "
         f"{result['resamples']} resamples, seed {result['seed']}, equivalence ±{result['equivalenceMargin']}. "
         f"Sufficiency rows use the {result['thresholdSplit']} split only.",
         "",

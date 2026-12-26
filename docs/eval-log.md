@@ -17,6 +17,28 @@ validation split). Параметры: `-Peval.chunkSize`, `-Peval.overlap`,
 `-Peval.sufficientCosine`, `-Peval.minRecall` (gate, по умолчанию 0.8), `-Peval.llm`, `-Peval.ollamaUrl`,
 `-Peval.embedding` (`onnx` по умолчанию или `ollama:<model>`).
 
+Для полного A/B-прогона ONNX v1 и Ollama v2 нужна одна команда.
+
+```bash
+uv run --no-project scripts/rag_eval_ab.py
+```
+
+Нужны локальные файлы ONNX v1 и запущенный Ollama с `embeddinggemma-2`. Вариант A использует
+порог `0.2830873131752014`, B использует `0.64`. В обоих вариантах размер чанка и overlap равны
+`800/100`. Параметры каждого варианта можно менять независимо, например для проверки chunking.
+
+```bash
+uv run --no-project scripts/rag_eval_ab.py --b-embedding onnx \
+  --b-sufficient-cosine 0.2830873131752014 --b-chunk-size 600 --b-overlap 80
+```
+
+Каждый запуск сохраняет `a.json`, `b.json` и готовый для журнала `comparison.md` в отдельном каталоге
+`build/reports/rag-eval/ab-*/`. В таблице приведены значения A и B и дельты B−A для HYBRID.
+Bootstrap берёт пары с возвращением по ID вопроса. Recall@5, MRR и nDCG@10 используют позитивы,
+доля sufficient-негативов использует негативы validation-сплита. Для последней метрики меньшее
+значение B означает меньше ложных срабатываний. Интервалы отражают разброс на размеченных вопросах.
+Обычный `ragEval` сохраняет свой Recall@5 gate. A/B-прогон измеряет и варианты с Recall@5 ниже этого gate.
+
 Второй набор — `questions-hard.json` (10 позитивов + 4 негатива «около темы»): вопросы словами
 пользователя, а не документации, включая русские к английскому корпусу. Он существует ради ветки
 `expandSearch` (Phase 9a), которая на legacy golden-наборе не срабатывает вовсе; в gate по Recall он не входит.
@@ -1306,3 +1328,20 @@ Grounding confusion (manual → judge): 15/21 `GROUNDED` совпали, шес�
 Именно строгая привязка marker к claim span снизила judge citation recall и grounding agreement по сравнению с baseline;
 это ожидаемый эффект закрытия ложного citation credit, а не регресс production-контура. Ограничения small synthetic
 all-faithful reference остаются: κ faithfulness неинформативен, а результаты не заменяют cross-model/adversarial eval.
+
+## 2026-12-26 — ONNX v1 против Ollama v2 на расширенном golden set (MAX-7)
+
+Замер выполнен командой `uv run --no-project scripts/rag_eval_ab.py` с настройками по умолчанию.
+A — `onnx/embeddinggemma-300m/ef835ae565d8/768/gemma-prefix-v1/l2`, B —
+`ollama/embeddinggemma-2/969600645b52/768/gemma-prefix-v1/l2`. В таблице HYBRID использованы
+10 000 парных bootstrap-выборок с seed `20261123`.
+
+| Метрика | N | A | B | B−A | 95% CI |
+|---|---:|---:|---:|---:|---:|
+| Recall@5 | 200 | 0.9200 | 0.9300 | +0.0100 | [−0.0150, +0.0350] |
+| MRR | 200 | 0.8080 | 0.8256 | +0.0176 | [−0.0075, +0.0444] |
+| nDCG@10 | 200 | 0.7976 | 0.8097 | +0.0121 | [−0.0056, +0.0311] |
+| Доля sufficient-негативов | 12 | 0.6667 | 0.6667 | 0.0000 | [0.0000, 0.0000] |
+
+Все интервалы для ranking-метрик включают ноль. На 12 validation-негативах решения совпали
+для каждого вопроса, в том числе восемь раз обе конфигурации вернули `sufficient=true`.

@@ -119,7 +119,7 @@ tasks.register('ragEval', Test) {
     jvmArgs nativeAccessJvmArgs
     outputs.upToDateWhen { false }
     ['eval.chunkSize', 'eval.overlap', 'eval.minRecall', 'eval.sufficientCosine', 'eval.maxDocumentShare',
-     'eval.llm', 'eval.ollamaUrl', 'eval.embedding'].each { key ->
+     'eval.llm', 'eval.ollamaUrl', 'eval.embedding', 'eval.reportFile'].each { key ->
         if (project.hasProperty(key)) {
             systemProperty key, project.property(key)
         }
