@@ -41,7 +41,7 @@ class DerivationCacheChatTest extends AbstractChatbotIntegrationTest {
         registry.add("chatbot.cache.answer.enabled", () -> "true");
         registry.add("chatbot.cache.derivation.enabled", () -> "true");
         registry.add("chatbot.chat.decompose.enabled", () -> "true");
-        registry.add("chatbot.retrieval.sufficient-cosine", () -> "-1.0");
+        registry.add("test.retrieval.sufficient-cosine", () -> "-1.0");
     }
 
     @Autowired ChatService chat;

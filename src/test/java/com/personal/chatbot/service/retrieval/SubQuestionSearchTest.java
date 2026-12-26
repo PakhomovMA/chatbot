@@ -1,5 +1,6 @@
 package com.personal.chatbot.service.retrieval;
 
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.personal.chatbot.config.ChatbotProperties;
 import com.personal.chatbot.models.retrieval.Provenance;
 import com.personal.chatbot.models.retrieval.RetrievalMode;
@@ -26,10 +27,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class SubQuestionSearchTest {
 
     private static final ChatbotProperties.Retrieval SETTINGS =
-            new ChatbotProperties.Retrieval(4, 3, 60, 0.0, 0.0, 0.5, 0, 1.0, 200);
+            new ChatbotProperties.Retrieval(4, 3, 60, 0.0, 0.0, 0, 1.0, 200);
 
     private final RetrievalTraceStore traces = new RetrievalTraceStore(20);
-    private final SubQuestionSearch search = new SubQuestionSearch(traces, SETTINGS);
+    private final SubQuestionSearch search = new SubQuestionSearch(traces, SETTINGS, new EmbeddingCalibration(0.5));
     private final List<RetrievalQuery> asked = new ArrayList<>();
     private final TestObservations observed = TestObservations.create();
 

@@ -1,6 +1,7 @@
 package com.personal.chatbot.config;
 
 import com.github.benmanes.caffeine.cache.Ticker;
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.personal.chatbot.models.index.IndexManifest;
 import com.personal.chatbot.observability.CacheObservations;
 import com.personal.chatbot.service.cache.AnswerCache;
@@ -30,9 +31,9 @@ class CacheConfiguration {
     @Bean
     PipelineFingerprint pipelineFingerprint(@Value("${embabel.models.default-llm}") String llm,
                                             GroundingInstructions instructions, ChatbotProperties.Chat chat,
-                                            ChatbotProperties.Retrieval retrieval,
+                                            ChatbotProperties.Retrieval retrieval, EmbeddingCalibration calibration,
                                             KnowledgeEmbeddingService embeddings, IndexManifest.Chunker chunker) {
-        return PipelineFingerprint.of(llm, instructions.digest(), chat, retrieval, embeddings.fingerprint(), chunker);
+        return PipelineFingerprint.of(llm, instructions.digest(), chat, retrieval, calibration, embeddings.fingerprint(), chunker);
     }
 
     @Bean

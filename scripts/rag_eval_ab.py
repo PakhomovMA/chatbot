@@ -27,11 +27,10 @@ def run_eval(config, report_file):
 
 def main():
     parser = argparse.ArgumentParser(description="Run two retrieval configurations and report paired 95% bootstrap CIs")
-    # Match the thresholds in application.yaml and application-embeddinggemma2.yaml.
-    defaults = (("a", "onnx", 0.2830873131752014), ("b", "ollama:embeddinggemma-2", 0.689956545829773))
-    for arm, embedding, threshold in defaults:
+    defaults = (("a", "onnx"), ("b", "ollama:embeddinggemma-2"))
+    for arm, embedding in defaults:
         parser.add_argument(f"--{arm}-embedding", default=embedding, help="onnx or ollama:<model> (default: %(default)s)")
-        parser.add_argument(f"--{arm}-sufficient-cosine", type=float, default=threshold, help="default: %(default)s")
+        parser.add_argument(f"--{arm}-sufficient-cosine", type=float, help="override the active fingerprint's threshold")
         parser.add_argument(f"--{arm}-chunk-size", type=int, default=800, help="default: %(default)s")
         parser.add_argument(f"--{arm}-overlap", type=int, default=100, help="default: %(default)s")
     parser.add_argument("--ollama-url", default="http://localhost:11434", help="default: %(default)s")
@@ -44,12 +43,14 @@ def main():
         overlap = getattr(args, f"{arm}_overlap")
         if embedding != "onnx" and not (embedding.startswith("ollama:") and embedding.removeprefix("ollama:").strip()):
             parser.error(f"--{arm}-embedding must be onnx or ollama:<model>")
-        if not -1 <= threshold <= 1:
+        if threshold is not None and not -1 <= threshold <= 1:
             parser.error(f"--{arm}-sufficient-cosine must be between -1 and 1")
         if not 0 <= overlap < chunk_size:
             parser.error(f"--{arm}-overlap must be non-negative and smaller than --{arm}-chunk-size")
-        configs[arm] = {"embedding": embedding, "sufficientCosine": threshold, "chunkSize": chunk_size,
+        configs[arm] = {"embedding": embedding, "chunkSize": chunk_size,
                         "overlap": overlap, "maxDocumentShare": 0.6, "ollamaUrl": args.ollama_url}
+        if threshold is not None:
+            configs[arm]["sufficientCosine"] = threshold
 
     REPORTS.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="ab-", dir=REPORTS))
@@ -65,8 +66,8 @@ def main():
         if any(metric["samples"] == 0 for metric in result["metrics"].values()):
             raise ValueError("The comparison requires positive questions and validation negatives.")
         settings = "\n".join(
-            f"- **{arm.upper()}** `{config['embedding']}`, sufficient-cosine `{config['sufficientCosine']}`"
-            for arm, config in configs.items()
+            f"- **{arm.upper()}** `{report['fingerprint']}`, sufficient-cosine `{report['sufficientCosine']}`"
+            for arm, report in reports.items()
         )
         markdown = ("## Retrieval eval — A vs B\n\n" + settings + "\n\n"
                     f"Golden questions SHA-256 `{question_digest}`. HYBRID, max-document-share `0.6`.\n\n"

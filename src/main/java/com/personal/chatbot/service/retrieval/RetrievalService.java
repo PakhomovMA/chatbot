@@ -5,6 +5,7 @@ import com.embabel.agent.rag.service.ResultExpander;
 import com.embabel.common.core.types.SimilarityResult;
 import com.embabel.common.core.types.TextSimilaritySearchRequest;
 import com.personal.chatbot.config.ChatbotProperties;
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.personal.chatbot.models.retrieval.RetrievalMode;
 import com.personal.chatbot.models.retrieval.RetrievalQuery;
 import com.personal.chatbot.models.retrieval.RetrievalResult;
@@ -43,14 +44,16 @@ public class RetrievalService implements Retriever {
     private final LuceneIndexStore indexStore;
     private final RetrievalTraceStore traces;
     private final ChatbotProperties.Retrieval settings;
+    private final EmbeddingCalibration calibration;
     private final HitFusion fusion;
     private final RetrievalObservations observations;
 
     public RetrievalService(LuceneIndexStore indexStore, RetrievalTraceStore traces, ChatbotProperties.Retrieval settings,
-                            RetrievalObservations observations) {
+                            EmbeddingCalibration calibration, RetrievalObservations observations) {
         this.indexStore = indexStore;
         this.traces = traces;
         this.settings = settings;
+        this.calibration = calibration;
         this.fusion = new HitFusion(settings.rrfK(), settings.maxDocumentShare());
         this.observations = observations;
     }
@@ -92,7 +95,7 @@ public class RetrievalService implements Retriever {
         List<RetrievedChunk> hits = postprocessed.value();
 
         double maxVector = maxVectorScore(hits);
-        boolean sufficient = sufficient(hits, maxVector, settings.sufficientCosine());
+        boolean sufficient = sufficient(hits, maxVector, calibration);
         RetrievalTimings timings = new RetrievalTimings(vector.millis(), lexical.millis(), postprocessed.millis(),
                 pass.elapsed().toMillis());
         RetrievalResult result = new RetrievalResult(UUID.randomUUID().toString(), text, mode, topK, candidates, hits,
@@ -131,8 +134,8 @@ public class RetrievalService implements Retriever {
     }
 
     /** The sufficiency rule, shared with the merged result of an expanded search (Phase 9a). */
-    static boolean sufficient(List<RetrievedChunk> hits, double maxVectorScore, double floor) {
-        return !hits.isEmpty() && maxVectorScore >= floor;
+    static boolean sufficient(List<RetrievedChunk> hits, double maxVectorScore, EmbeddingCalibration calibration) {
+        return !hits.isEmpty() && calibration.accepts(maxVectorScore);
     }
 
     private NeighbourExpansion neighbourExpansion(RetrievalQuery query) {

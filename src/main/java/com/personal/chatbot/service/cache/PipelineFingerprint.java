@@ -1,6 +1,7 @@
 package com.personal.chatbot.service.cache;
 
 import com.personal.chatbot.config.ChatbotProperties;
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.personal.chatbot.models.embedding.EmbeddingFingerprint;
 import com.personal.chatbot.models.index.IndexManifest;
 import com.personal.chatbot.utils.Hashes;
@@ -31,16 +32,20 @@ public record PipelineFingerprint(String value) {
      *                           that change an answer: a setting taken in needlessly costs a miss after a
      *                           restart, one left out would cost a wrong hit
      * @param retrieval          every retrieval setting, for the same reason
+     * @param calibration        the effective evidence threshold, when calibrated
      * @param embedding          the embedding the running application writes into the index manifest
      * @param chunker            the chunking it writes there; retrieval runs only while the manifest
      *                           agrees with both (INV-05)
      */
     public static PipelineFingerprint of(String llm, String instructionsDigest, ChatbotProperties.Chat chat,
-                                         ChatbotProperties.Retrieval retrieval, EmbeddingFingerprint embedding,
+                                         ChatbotProperties.Retrieval retrieval, EmbeddingCalibration calibration,
+                                         EmbeddingFingerprint embedding,
                                          IndexManifest.Chunker chunker) {
         return new PipelineFingerprint(new KeyDigest("pipeline")
                 .add(ANSWER_PIPELINE_VERSION).add(llm).add(instructionsDigest)
                 .add(chat.toString()).add(retrieval.toString())
+                .add(calibration.sufficientCosine().isPresent()
+                        ? Double.toString(calibration.sufficientCosine().getAsDouble()) : "uncalibrated")
                 .add(embedding.value()).add(chunker.toString())
                 .digest());
     }

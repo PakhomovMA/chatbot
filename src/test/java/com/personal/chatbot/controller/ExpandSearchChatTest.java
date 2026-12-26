@@ -53,7 +53,7 @@ class ExpandSearchChatTest extends AbstractChatbotIntegrationTest {
     @DynamicPropertySource
     static void weakEvidenceEverywhere(DynamicPropertyRegistry registry) {
         registry.add("chatbot.data-dir", () -> dataDir.toString());
-        registry.add("chatbot.retrieval.sufficient-cosine", () -> "0.99");
+        registry.add("test.retrieval.sufficient-cosine", () -> "0.99");
         registry.add("chatbot.chat.expand-search.strategy", () -> "REWRITE");
         registry.add("chatbot.chat.expand-search.queries", () -> "2");
     }

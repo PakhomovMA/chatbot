@@ -26,11 +26,13 @@
 
 | Компонент | UP | Иначе |
 |---|---|---|
-| `embedding` | warm-up выполнен; details: provider, model, dimensions, fingerprint, warmupMs | UNKNOWN до warm-up |
+| `embedding` | warm-up выполнен, fingerprint откалиброван; details: provider, model, dimensions, fingerprint, warmupMs, sufficientCosine | DEGRADED при неизвестном fingerprint (details.warning), UNKNOWN до warm-up при известном fingerprint |
 | `luceneIndex` | `EMPTY` или `READY`; details: state, chunks, documents, fingerprint, path, `recoveredFrom` | OUT_OF_SERVICE при `INCOMPATIBLE` (details.reason) или `REBUILDING` |
 | `ollama` | сервер отвечает на `/api/tags` и `embabel.models.default-llm` установлен | DOWN — сервер недоступен; OUT_OF_SERVICE — модель не скачана (details.reason подсказывает `ollama pull`); UNKNOWN — base-url не задан |
 
-Overall-статус агрегируется Spring: OUT_OF_SERVICE/DOWN любого компонента опускает общий статус.
+Spring агрегирует общий статус в порядке DOWN, OUT_OF_SERVICE, DEGRADED, UP, UNKNOWN.
+DEGRADED сохраняет HTTP 200. При неизвестном embedding fingerprint retrieval продолжает возвращать hits
+и выставляет `evidenceSufficient: false`.
 
 ## Метрики (`GET /actuator/metrics/<name>`)
 
@@ -334,7 +336,7 @@ Alertmanager, без внешнего хранилища — его отказ �
 
 | Симптом | Куда смотреть |
 |---|---|
-| Ответы `INSUFFICIENT_EVIDENCE` на вопросы, которые есть в базе | Playground: есть ли hit и его cosine против `sufficient-cosine`; `luceneIndex` health (`EMPTY`? `INCOMPATIBLE`?); `chatbot.documents{status=ready}` |
+| Ответы `INSUFFICIENT_EVIDENCE` на вопросы, которые есть в базе | Playground: есть ли hit и его cosine относительно `sufficientCosine` в health `embedding`; статусы `embedding` (DEGRADED?) и `luceneIndex` (EMPTY? INCOMPATIBLE?); `chatbot.documents{status=ready}` |
 | Документ завис в `UPLOADED` | `chatbot.ingestion.queue`, health `luceneIndex` (при `INCOMPATIBLE` воркер паркует документы), `recentFailures` |
 | Медленные ответы | `chatbot.ai.operation` vs `chatbot.retrieval.search` (логическая AI-операция включает prompt, tools и восстановление — не складывать с provider duration); время до первой дельты также включает retrieval и подготовку; `embabel.llm.tokens.total{direction=input}` показывает размер промпта |
 | Ollama недоступен | health `ollama` (DOWN/OUT_OF_SERVICE с причиной) |

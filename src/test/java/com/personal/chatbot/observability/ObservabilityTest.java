@@ -1,5 +1,6 @@
 package com.personal.chatbot.observability;
 
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.jayway.jsonpath.JsonPath;
 import com.personal.chatbot.config.ChatbotProperties;
 import com.personal.chatbot.models.chat.ChatTimings;
@@ -83,20 +84,20 @@ class ObservabilityTest extends AbstractChatbotIntegrationTest {
 
     @Test
     void fallbackAndEmptyExpansionKeepTheirLegacyJsonShape() throws Exception {
-        var settings = new ChatbotProperties.Retrieval(4, 3, 60, 0, 0, .5, 0, 1, 20);
+        var settings = new ChatbotProperties.Retrieval(4, 3, 60, 0, 0, 0, 1, 20);
         var traces = new RetrievalTraceStore(20);
         var first = new RetrievalResult("trace", "whole", RetrievalMode.HYBRID, 4, 12, List.of(), false, -1,
                 new RetrievalTimings(4, 3, 2, 12), Instant.EPOCH);
         var observed = TestObservations.create();
         RetrievalResult fallback;
         try (RetrievalWorkflow workflow = observed.workflowAfter(RetrievalStrategy.DECOMPOSITION, Duration.ofMillis(999))) {
-            fallback = new SubQuestionSearch(traces, settings)
+            fallback = new SubQuestionSearch(traces, settings, new EmbeddingCalibration(0.5))
                     .search(RetrievalQuery.of("whole"), List.of(), workflow, _ -> List.of(first));
             workflow.succeeded();
         }
         RetrievalResult expanded;
         try (RetrievalWorkflow workflow = observed.workflowAfter(RetrievalStrategy.EXPANSION, Duration.ofMillis(25))) {
-            expanded = new SearchExpander(_ -> first, traces, settings)
+            expanded = new SearchExpander(_ -> first, traces, settings, new EmbeddingCalibration(0.5))
                     .expand(RetrievalQuery.of("whole"), first, ExpansionStrategy.REWRITE, List.of(), workflow);
             workflow.succeeded();
         }

@@ -1,5 +1,6 @@
 package com.personal.chatbot.service.retrieval;
 
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.personal.chatbot.models.retrieval.Provenance;
 import com.personal.chatbot.models.retrieval.RetrievalMode;
 import com.personal.chatbot.models.retrieval.RetrievalResult;
@@ -53,7 +54,7 @@ class PassFusionTest {
 
         double score = RetrievalService.maxVectorScore(merged.hits());
         assertThat(score).isEqualTo(0.8);
-        assertThat(RetrievalService.sufficient(merged.hits(), score, 0.5)).isTrue();
+        assertThat(RetrievalService.sufficient(merged.hits(), score, new EmbeddingCalibration(0.5))).isTrue();
     }
 
     @Test

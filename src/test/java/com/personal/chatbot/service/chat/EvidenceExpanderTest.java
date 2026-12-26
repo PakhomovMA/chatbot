@@ -1,5 +1,6 @@
 package com.personal.chatbot.service.chat;
 
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.embabel.agent.api.common.OperationContext;
 import com.personal.chatbot.config.ChatbotProperties;
 import com.personal.chatbot.models.agent.Evidence;
@@ -28,14 +29,14 @@ import com.personal.chatbot.support.TestObservations;
 class EvidenceExpanderTest {
 
     private static final ChatbotProperties.Retrieval RETRIEVAL =
-            new ChatbotProperties.Retrieval(4, 3, 60, 0.0, 0.0, 0.5, 0, 1.0, 200);
+            new ChatbotProperties.Retrieval(4, 3, 60, 0.0, 0.0, 0, 1.0, 200);
 
     private final Retriever retriever = query -> result(query.query(), true);
 
     private EvidenceExpander expander(ExpansionStrategy strategy) {
         ChatbotProperties.Chat chat = ChatSettings.of(new ChatbotProperties.ExpandSearch(strategy, 3),
                 ChatSettings.NO_DECOMPOSITION, ChatSettings.NO_COMPARISON);
-        return new EvidenceExpander(new SearchExpander(retriever, new RetrievalTraceStore(20), RETRIEVAL),
+        return new EvidenceExpander(new SearchExpander(retriever, new RetrievalTraceStore(20), RETRIEVAL, new EmbeddingCalibration(0.5)),
                 new GroundedAnswerPrompt(6000, 10, AnswerLanguage.AUTO), new GroundingInstructions(4, 3, 3, 4), chat,
                 TestObservations.chat(), TestObservations.retrieval());
     }

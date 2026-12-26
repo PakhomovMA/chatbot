@@ -1,5 +1,6 @@
 package com.personal.chatbot.config;
 
+import com.personal.chatbot.models.embedding.EmbeddingCalibration;
 import com.personal.chatbot.service.retrieval.RetrievalTraceStore;
 import com.personal.chatbot.service.retrieval.Retriever;
 import com.personal.chatbot.service.retrieval.SearchExpander;
@@ -16,12 +17,14 @@ class RetrievalConfiguration {
     }
 
     @Bean
-    SearchExpander searchExpander(Retriever retriever, RetrievalTraceStore traces, ChatbotProperties.Retrieval settings) {
-        return new SearchExpander(retriever, traces, settings);
+    SearchExpander searchExpander(Retriever retriever, RetrievalTraceStore traces, ChatbotProperties.Retrieval settings,
+                                  EmbeddingCalibration calibration) {
+        return new SearchExpander(retriever, traces, settings, calibration);
     }
 
     @Bean
-    SubQuestionSearch subQuestionSearch(RetrievalTraceStore traces, ChatbotProperties.Retrieval settings) {
-        return new SubQuestionSearch(traces, settings);
+    SubQuestionSearch subQuestionSearch(RetrievalTraceStore traces, ChatbotProperties.Retrieval settings,
+                                        EmbeddingCalibration calibration) {
+        return new SubQuestionSearch(traces, settings, calibration);
     }
 }
