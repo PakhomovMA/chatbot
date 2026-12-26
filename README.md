@@ -80,9 +80,11 @@ java --enable-native-access=ALL-UNNAMED -jar build/libs/chatbot-0.0.1-SNAPSHOT.j
 ./gradlew clean build          # unit + Spring tests; needs neither Ollama nor model files
 ./gradlew test -PincludeTags=model   # tests that need the local ONNX model files
 ./gradlew test -PincludeTags=e2e     # tests that need a running Ollama
+./gradlew answerEval                 # answer metrics + judge/manual agreement; needs Ollama
+./gradlew answerCapture              # refresh 30 unlabeled answers; needs Ollama + ONNX
 ```
 
-Test tiers are JUnit tags: `model`, `eval`, `e2e`, `ui` (excluded by default). The `hermetic` Spring
+Test tiers are JUnit tags: `model`, `eval`, `answer-eval`, `answer-capture`, `e2e`, `ui` (excluded by default). The `hermetic` Spring
 profile (`src/test/resources/application-hermetic.yaml`) disables Ollama discovery and mocks LLM calls
 via Embabel's `EmbabelMockitoIntegrationTest` (the profile is deliberately not called `test`: Embabel
 skips `@Agent` registration under that name).
@@ -201,8 +203,13 @@ profile (traces via local OpenTelemetry Collector to Langfuse, compose profile `
 
 Retrieval is deterministic: vector k-NN and BM25 candidates are fused with reciprocal rank fusion
 (`chatbot.retrieval.*`). `evidenceSufficient` is true when the best cosine clears the calibrated
-floor (`sufficient-cosine`, 0.283 for v1). Quality is measured with `./gradlew ragEval` against
-`src/test/resources/eval` (needs the ONNX model files); results and the calibration history live in
+floor (`sufficient-cosine`, 0.283 for v1). Retrieval quality is measured with `./gradlew ragEval` against
+`src/test/resources/eval` (needs the ONNX model files). `./gradlew answerEval` additionally measures answer
+faithfulness, semantic citation precision/recall and grounding accuracy on 30 frozen system answers, together
+with local Ollama judge/manual agreement; it needs only the judge model and writes
+`build/reports/answer-eval/latest.json`. Override it with `-PanswerEval.judgeLlm=<model>` or
+`-PanswerEval.ollamaUrl=<url>`. `./gradlew answerCapture` refreshes an unlabeled snapshot through the real
+chat pipeline without overwriting manual labels. Results and calibration history live in
 [`docs/eval-log.md`](docs/eval-log.md).
 
 ## Ingestion and index

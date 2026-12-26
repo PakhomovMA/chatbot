@@ -1181,3 +1181,76 @@ model-specific production-калибровку. Набор валидирует�
 
 Финальные gate: полный `./gradlew ragEval -PskipFrontend` прошёл все пять eval-тестов за 12 мин 27 с на defaults
 800/100 и v1 threshold 0.2830873131752014; его отчёт совпал с отдельным прогоном v1 по каждому вопросу и полю.
+
+## 2026-12-26 — Answer-level eval и согласие judge с ручной разметкой (MAX-6)
+
+Добавлен отдельный контур `answerEval`: faithfulness по атомным material claims, semantic citation precision/recall,
+точность grounding (`GROUNDED | PARTIAL | INSUFFICIENT_EVIDENCE`) и согласие локального Ollama judge с ручным
+эталоном. Промпт находится в `src/main/resources/prompts/answer-judge.jinja`; непроверенные данные передаются только
+Java-built user message. JSON verdict проверяется детерминированно: массив claims обязателен, claim–citation edges
+вне recognized/inline set отклоняются, а citation set и глобальная поддержка пересчитываются из тех же edges.
+Необоснованный `GROUNDED` безопасно понижается до `PARTIAL`; все такие нормализации видны в `corrections` и
+`correctedVerdicts`, а не скрываются в оценке. Согласие ниже — **post-normalization agreement**, интерпретируемое
+вместе с этим счётчиком. Для malformed/incomplete JSON есть до двух повторных попыток
+(максимум три вызова), а prompt дополнительно содержит точный recognized-marker set конкретного ответа.
+Одностороннее наличие claims (judge-only или manual-only) учитывается как `INCOMPLETE`, а не как faithful agreement;
+число таких случаев записывается в `incompleteJudgments`, а κ при их наличии является nominal, не binary.
+
+Эталон `src/test/resources/eval/answer-reference.json` содержит 30 реальных ответов `ChatService`, все показанные
+модели passages, связь citations с chunkId, system grounding и ручные labels. Снимок получен на `gemma4:12b` в
+`DETERMINISTIC`, ONNX v1, chunking 800/100, top-k 8, evidence budget 6000; `expandSearch` оставлен production-default,
+`decompose` и `compareSources` выключены, answer cache отключён. Через public upload индексированы 15 md/pdf документов.
+Выборка включает single-/multi-chunk, сравнения, RU/EN, hard positives и 8 general/near-topic negatives.
+`./gradlew answerCapture -PanswerEval.verbose -PskipFrontend` завершился успешно за 13 мин 50 с и записал все 30 ответов;
+unlabeled snapshot остаётся в `build/reports/answer-eval/`.
+
+Ручная разметка выполнена до первого judge-вызова по полным cited passages. Для каждого ответа записаны количества
+material/supported/citation-backed claims и supporting/total citations, grounding и краткое обоснование. Распределение:
+21 `GROUNDED`, 1 `PARTIAL`, 8 `INSUFFICIENT_EVIDENCE`. `PARTIAL` в `sec-01` отражает конфликт 180 days после Sunset
+и twelve months после announcement: оба утверждения faithful и процитированы, но единого срока evidence не даёт.
+В этом снимке все 30 ответов faithful; поэтому binary faithfulness κ не определён при полном совпадении, а отсутствие
+unfaithful примеров ограничивает вывод о скрытой self-preference. Это учитывается при интерпретации результатов ниже.
+
+### Фактический прогон и согласие judge
+
+Финальная команда `./gradlew answerEval -PanswerEval.verbose -PskipFrontend` завершилась `BUILD SUCCESSFUL` за 18 мин 49 с.
+Обработаны все 30 ответов на judge `gemma4:12b` (тот же model family, что и generator), `incompleteJudgments=0`.
+Отчёты: `build/reports/answer-eval/answer-eval-20261226-002114.json` и `latest.json`; SHA-256 judge prompt начинается с
+`bc3fdf05`. Согласие ниже — post-normalization: два verdict потребовали детерминированного downgrade `GROUNDED` →
+`PARTIAL` (`correctedVerdicts=2`), причины сохранены в per-item `corrections`.
+
+| Метрика | Judge / согласие | Ручной эталон / точность |
+|---|---:|---:|
+| Faithfulness, macro (N=25) | 1.000 | 1.000 |
+| Citation precision, macro (N=25) | 1.000 | 1.000 |
+| Citation recall, macro (N=25) | **0.960** | 1.000 |
+| Faithfulness exact agreement | **1.000 (30/30)** | κ не определён: один класс |
+| Claim-count agreement | 0.600 (18/30) | MAE 0.600; coverage 0.878 (N=25) |
+| Grounding agreement | **0.8667 (26/30)** | Cohen κ = **0.6800** |
+| System grounding accuracy | **0.9667 (29/30)** | система против ручного статуса |
+
+MAE judge против ручной разметки: faithfulness 0.000 (N=25), citation precision 0.000 (N=25), citation recall
+**0.040** (N=25). Нулевые знаменатели исключены из macro и MAE, поэтому для пяти чистых refusals ratio не вычисляется;
+их vacuous-faithfulness совпадение всё же входит в exact agreement.
+
+Grounding confusion (manual → judge): 21 `GROUNDED` распознаны верно; один ручной `PARTIAL` стал `GROUNDED`; среди 8
+`INSUFFICIENT_EVIDENCE` пять верны, один стал `GROUNDED`, два — `PARTIAL`. У системы единственная ошибка та же, что у
+judge на `sec-01`; все 8 insufficient система определила верно.
+
+### Расхождения и ограничения результата
+
+- `sec-01`: и judge, и система вернули `GROUNDED`, ручная метка `PARTIAL`. Обе версии deprecated API действительно
+  подтверждены и процитированы, но конфликт сроков не разрешён. Это не faithfulness-ошибка, а ошибка grounding-статуса.
+- `near-06`: judge ошибочно повысил статус до `GROUNDED`, хотя memory-threshold отсутствует; система верно ответила
+  `INSUFFICIENT_EVIDENCE`. Это конкретный пример, почему нельзя заменять coverage-статус faithfulness отдельных claims.
+- `hard-neg-01` и `hard-neg-03`: judge назвал утверждение об отсутствии информации отдельным material claim без citation,
+  получил recall 0.5 и исходный `GROUNDED`; детерминированная нормализация понизила его до `PARTIAL`. Ручная разметка
+  исключает refusal/meta-statement из material claims и оставляет `INSUFFICIENT_EVIDENCE`. Именно эти два случая дали
+  macro recall 0.960 и MAE 0.040, а также обе corrections в отчёте.
+- Claim-count agreement 0.600 не является per-claim matching: сегментация judge и ручной разметки различается. Поэтому наряду с
+  exact faithfulness публикуются count MAE, coverage и `incompleteJudgments`; одних бинарных совпадений недостаточно для
+  вывода о полноте judge.
+- Эталон small, synthetic и содержит только faithful ответы. Поэтому 100% faithfulness agreement не доказывает отсутствие
+  self-preference у `gemma4:12b`, а κ здесь неинформативен. Для следующей ревизии нужны независимый второй annotator,
+  adversarial/unfaithful примеры и cross-model judge. Текущий результат измеряет реальное согласие на зафиксированном
+  наборе, а не универсальное качество всех production-ответов.
