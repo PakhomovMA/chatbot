@@ -39,8 +39,16 @@ final class AnswerEvalData {
         }
     }
 
-    /** A passage exactly as it was shown to the answer model, with its stable citation identity. */
-    record Passage(int marker, String chunkId, String documentId, String text) {
+    /** A passage exactly as it was shown to the answer model, with its stable citation identity and provenance. */
+    record Passage(int marker, String chunkId, String documentId, String documentTitle, String sectionTitle,
+                   List<String> sectionPath, String text) {
+        Passage {
+            sectionPath = sectionPath == null ? List.of() : List.copyOf(sectionPath);
+        }
+
+        Passage(int marker, String chunkId, String documentId, String text) {
+            this(marker, chunkId, documentId, "", "", List.of(), text);
+        }
     }
 
     /** The answer's citation marker and the passage it resolved to after deterministic verification. */
@@ -66,7 +74,10 @@ final class AnswerEvalData {
         }
     }
 
-    record ClaimVerdict(String text, boolean supported, List<ClaimCitation> citations) {
+    record ClaimVerdict(String text, String answerSpan, boolean supported, List<ClaimCitation> citations) {
+        ClaimVerdict(String text, boolean supported, List<ClaimCitation> citations) {
+            this(text, "", supported, citations);
+        }
     }
 
     /** Semantic support of one particular claim by one inline citation. */

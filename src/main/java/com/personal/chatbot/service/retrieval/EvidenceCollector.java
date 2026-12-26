@@ -5,8 +5,7 @@ import com.embabel.agent.rag.tools.ResultsEvent;
 import com.embabel.agent.rag.tools.ResultsListener;
 import com.embabel.common.core.types.SimilarityResult;
 import com.personal.chatbot.models.retrieval.RetrievedChunk;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -25,9 +24,8 @@ import java.util.function.Consumer;
  * never sees half of a tool result (docs/concurrency-plan.md C09). The progress callback runs
  * outside the monitor — it reaches an SSE connection, which must never be fed under a lock.
  */
+@Slf4j
 public final class EvidenceCollector implements ResultsListener {
-
-    private static final Logger log = LoggerFactory.getLogger(EvidenceCollector.class);
 
     /** One tool invocation as observed through its results. */
     public record SearchStep(String query, int results, long runningMs) {

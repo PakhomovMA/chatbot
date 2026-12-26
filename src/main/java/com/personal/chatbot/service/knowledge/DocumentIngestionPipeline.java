@@ -15,9 +15,8 @@ import com.personal.chatbot.observability.RequestContext;
 import com.personal.chatbot.service.index.KnowledgeIndexWriter;
 import com.personal.chatbot.service.knowledge.DocumentRegistry.Change;
 import com.personal.chatbot.service.parsing.DocumentParser;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.time.Clock;
@@ -42,9 +41,8 @@ import java.util.Optional;
  * not be parsed all "return normally", and reporting them as the same success would make the
  * ingestion metrics say the opposite of the truth (docs/observability-plan.md §5.2).
  */
+@Slf4j
 public class DocumentIngestionPipeline {
-
-    private static final Logger log = LoggerFactory.getLogger(DocumentIngestionPipeline.class);
 
     private final DocumentRegistry registry;
     private final BlobStore blobStore;

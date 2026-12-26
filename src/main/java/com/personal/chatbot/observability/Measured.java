@@ -5,10 +5,9 @@ import io.micrometer.common.KeyValues;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationConvention;
 import io.micrometer.observation.ObservationRegistry;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -43,9 +42,9 @@ import java.util.concurrent.atomic.AtomicReference;
  * thread is measured either by a boundary of its own or by one that opens no scope at all
  * ({@link MeasuredOperation.Boundary#HANDED_OVER}).
  */
+@Slf4j
 public final class Measured implements AutoCloseable {
 
-    private static final Logger log = LoggerFactory.getLogger(Measured.class);
     private static final Convention CONVENTION = new Convention();
 
     private final MeasuredOperation operation;

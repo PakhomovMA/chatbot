@@ -42,6 +42,12 @@ final class AnswerEvalFixtures {
         return List.of(timestamped, latest);
     }
 
+    static Path writeProvenancePreview(ReferenceSet capture) {
+        Path preview = REPORTS.resolve("provenance-enriched.json");
+        write(preview, capture);
+        return preview;
+    }
+
     static List<Path> writeCapture(ReferenceSet capture) {
         String stamp = STAMP.format(Instant.now());
         Path timestamped = REPORTS.resolve("captured-unlabeled-" + stamp + ".json");

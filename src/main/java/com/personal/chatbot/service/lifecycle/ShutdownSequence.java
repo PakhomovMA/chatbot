@@ -1,7 +1,6 @@
 package com.personal.chatbot.service.lifecycle;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -19,9 +18,8 @@ import java.util.List;
  * those closes refuses to touch its resource while a call is still using it, so an incomplete stop
  * leaves the resource open — the process is going away anyway — instead of crashing the JVM.
  */
+@Slf4j
 public final class ShutdownSequence {
-
-    private static final Logger log = LoggerFactory.getLogger(ShutdownSequence.class);
 
     /** @param stillRunning names of the work that survived even the interrupt */
     public record Result(List<String> stillRunning) {

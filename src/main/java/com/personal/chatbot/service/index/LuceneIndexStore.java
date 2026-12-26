@@ -19,10 +19,9 @@ import com.personal.chatbot.models.index.IndexState;
 import com.personal.chatbot.observability.RetrievalObservations;
 import com.personal.chatbot.utils.Directories;
 import com.personal.chatbot.utils.EmbeddingAudit;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.lucene.util.Version;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -53,9 +52,8 @@ import java.util.stream.Collectors;
  * what actually serialises queries: the Embabel store closes and reopens one shared reader per
  * query, so two concurrent queries would pull the reader out from under each other.
  */
+@Slf4j
 public class LuceneIndexStore implements KnowledgeIndexWriter, IndexStatus, AutoCloseable {
-
-    private static final Logger log = LoggerFactory.getLogger(LuceneIndexStore.class);
 
     static final String LUCENE_DIR = "lucene";
     static final String STORE_NAME = "knowledge";

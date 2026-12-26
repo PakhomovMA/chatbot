@@ -50,6 +50,20 @@ class AnswerJudgeClientTest {
     }
 
     @Test
+    void promptPreservesGeneratorVisibleDocumentProvenance() {
+        AnswerJudgePrompt prompt = new AnswerJudgePrompt();
+        ReferenceAnswer withProvenance = new ReferenceAnswer(INPUT.id(), INPUT.question(), INPUT.categories(),
+                INPUT.answer(), INPUT.systemGrounding(), INPUT.citations(),
+                List.of(new Passage(1, "chunk-1", "doc-uuid", "ru-security-policy", "Ключи и секреты",
+                        List.of("Ключи и секреты"), "Evidence")), INPUT.manual());
+
+        String user = prompt.user(withProvenance);
+
+        assertThat(user).contains("[1] Document \"ru-security-policy\" › Ключи и секреты")
+                .contains("chunkId: chunk-1; documentId: doc-uuid");
+    }
+
+    @Test
     void validJsonIsParsedAndValidated() {
         AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> valid());
 
@@ -92,7 +106,7 @@ class AnswerJudgeClientTest {
     @Test
     void missingCitationVerdictsAreRebuiltFromClaimEdgesAndRecorded() {
         AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
-                {"claims":[{"text":"Answer","supported":true,"citations":[{"marker":1,"supportsClaim":true}]}],
+                {"claims":[{"text":"Answer","answerSpan":"Answer [1]","supported":true,"citations":[{"marker":1,"supportsClaim":true}]}],
                  "citations":[],"grounding":"GROUNDED"}
                 """);
 
@@ -105,7 +119,7 @@ class AnswerJudgeClientTest {
     @Test
     void citationSupportCannotBeInventedForAnUnsupportedClaim() {
         AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
-                {"claims":[{"text":"Answer","supported":false,"citations":[{"marker":1,"supportsClaim":true}]}],
+                {"claims":[{"text":"Answer","answerSpan":"Answer [1]","supported":false,"citations":[{"marker":1,"supportsClaim":true}]}],
                  "citations":[{"marker":1,"supportsClaim":true}],"grounding":"PARTIAL"}
                 """);
 
@@ -116,7 +130,7 @@ class AnswerJudgeClientTest {
     @Test
     void globalCitationSupportIsRecomputedFromClaimLevelSupport() {
         AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
-                {"claims":[{"text":"Answer","supported":true,"citations":[{"marker":1,"supportsClaim":false}]}],
+                {"claims":[{"text":"Answer","answerSpan":"Answer [1]","supported":true,"citations":[{"marker":1,"supportsClaim":false}]}],
                  "citations":[{"marker":1,"supportsClaim":true}],"grounding":"PARTIAL"}
                 """);
 
@@ -129,7 +143,7 @@ class AnswerJudgeClientTest {
     @Test
     void contradictoryGroundedIsDowngradedAndRecorded() {
         AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
-                {"claims":[{"text":"Answer","supported":true,"citations":[]}],
+                {"claims":[{"text":"Answer","answerSpan":"Answer [1]","supported":true,"citations":[]}],
                  "citations":[{"marker":1,"supportsClaim":false}],"grounding":"GROUNDED"}
                 """);
 
@@ -146,7 +160,7 @@ class AnswerJudgeClientTest {
                 """);
 
         assertThatThrownBy(() -> client.judge(INPUT)).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("claims and citations arrays are required");
+                .hasMessageContaining("claims must be an array");
     }
 
     @Test
@@ -154,7 +168,7 @@ class AnswerJudgeClientTest {
         ReferenceAnswer phantomInline = new ReferenceAnswer(INPUT.id(), INPUT.question(), INPUT.categories(),
                 "Answer [1] [2]", INPUT.systemGrounding(), INPUT.citations(), INPUT.passages(), INPUT.manual());
         AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
-                {"claims":[{"text":"Answer","supported":true,"citations":[
+                {"claims":[{"text":"Answer","answerSpan":"Answer [1]","supported":true,"citations":[
                     {"marker":1,"supportsClaim":true},{"marker":2,"supportsClaim":true}]}],
                  "citations":[{"marker":1,"supportsClaim":true}],"grounding":"GROUNDED"}
                 """);
@@ -167,15 +181,201 @@ class AnswerJudgeClientTest {
     void hiddenStructuredCitationsCannotIncreaseCitationRecall() {
         ReferenceAnswer noInlineMarker = new ReferenceAnswer(INPUT.id(), INPUT.question(), INPUT.categories(),
                 "Answer without a marker", INPUT.systemGrounding(), INPUT.citations(), INPUT.passages(), INPUT.manual());
-        AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> valid());
+        AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
+                {"claims":[{"text":"Answer","answerSpan":"Answer without a marker","supported":true,
+                    "citations":[{"marker":1,"supportsClaim":true}]}],
+                 "citations":[{"marker":1,"supportsClaim":true}],"grounding":"PARTIAL"}
+                """);
 
         assertThatThrownBy(() -> client.judge(noInlineMarker)).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not attached inline");
     }
 
+    @Test
+    void markdownOnlySpanDifferenceIsVerifiedAndRecorded() {
+        ReferenceAnswer formatted = new ReferenceAnswer(INPUT.id(), INPUT.question(), INPUT.categories(),
+                "1. **Check health**: Run `kubectl get pods` [1].", INPUT.systemGrounding(), INPUT.citations(),
+                INPUT.passages(), INPUT.manual());
+        AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
+                {"claims":[{"text":"Check health","answerSpan":"Check health: Run kubectl get pods [1]",
+                    "supported":true,"citations":[{"marker":1,"supportsClaim":true}]}],
+                 "citations":[{"marker":1,"supportsClaim":true}],"grounding":"GROUNDED"}
+                """);
+
+        JudgeVerdict verdict = client.judge(formatted);
+
+        assertThat(verdict.grounding()).isEqualTo(Grounding.GROUNDED);
+        assertThat(verdict.corrections()).contains("Claim answerSpan verified after Markdown/whitespace normalization");
+    }
+
+    @Test
+    void punctuationOnlySpanDifferenceIsVerifiedAndRecorded() {
+        ReferenceAnswer formatted = new ReferenceAnswer(INPUT.id(), INPUT.question(), INPUT.categories(),
+                "Use `./deploy.sh payments-api` [1].", INPUT.systemGrounding(), INPUT.citations(),
+                INPUT.passages(), INPUT.manual());
+        AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
+                {"claims":[{"text":"Deploy","answerSpan":"Use ._deploy.sh payments-api [1]",
+                    "supported":true,"citations":[{"marker":1,"supportsClaim":true}]}],
+                 "citations":[{"marker":1,"supportsClaim":true}],"grounding":"GROUNDED"}
+                """);
+
+        JudgeVerdict verdict = client.judge(formatted);
+
+        assertThat(verdict.grounding()).isEqualTo(Grounding.GROUNDED);
+        assertThat(verdict.corrections()).contains("Claim answerSpan verified after punctuation-insensitive normalization");
+    }
+
+    @Test
+    void punctuationNormalizationDoesNotConflateNumericValues() {
+        ReferenceAnswer formatted = new ReferenceAnswer(INPUT.id(), INPUT.question(), INPUT.categories(),
+                "Value 99.5 [1].", INPUT.systemGrounding(), INPUT.citations(), INPUT.passages(), INPUT.manual());
+        AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
+                {"claims":[{"text":"Value","answerSpan":"Value 995 [1]",
+                    "supported":true,"citations":[{"marker":1,"supportsClaim":true}]}],
+                 "citations":[{"marker":1,"supportsClaim":true}],"grounding":"GROUNDED"}
+                """);
+
+        assertUnverifiedSpan(client, formatted);
+    }
+
+    @Test
+    void punctuationNormalizationPreservesNumericSign() {
+        ReferenceAnswer signed = new ReferenceAnswer(INPUT.id(), INPUT.question(), INPUT.categories(),
+                "Value -5 [1].", INPUT.systemGrounding(), INPUT.citations(), INPUT.passages(), INPUT.manual());
+        AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
+                {"claims":[{"text":"Value","answerSpan":"Value 5 [1]",
+                    "supported":true,"citations":[{"marker":1,"supportsClaim":true}]}],
+                 "citations":[{"marker":1,"supportsClaim":true}],"grounding":"GROUNDED"}
+                """);
+
+        assertUnverifiedSpan(client, signed);
+    }
+
+    @Test
+    void punctuationNormalizationPreservesComparisonsAndPercent() {
+        ReferenceAnswer comparison = new ReferenceAnswer(INPUT.id(), INPUT.question(), INPUT.categories(),
+                "Threshold > 8% [1].", INPUT.systemGrounding(), INPUT.citations(), INPUT.passages(), INPUT.manual());
+        AnswerJudgeClient reversedOperator = new AnswerJudgeClient((system, user) -> """
+                {"claims":[{"text":"Threshold","answerSpan":"Threshold < 8% [1]",
+                    "supported":true,"citations":[{"marker":1,"supportsClaim":true}]}],
+                 "citations":[{"marker":1,"supportsClaim":true}],"grounding":"GROUNDED"}
+                """);
+        AnswerJudgeClient missingPercent = new AnswerJudgeClient((system, user) -> """
+                {"claims":[{"text":"Threshold","answerSpan":"Threshold > 8 [1]",
+                    "supported":true,"citations":[{"marker":1,"supportsClaim":true}]}],
+                 "citations":[{"marker":1,"supportsClaim":true}],"grounding":"GROUNDED"}
+                """);
+
+        assertUnverifiedSpan(reversedOperator, comparison);
+        assertUnverifiedSpan(missingPercent, comparison);
+    }
+
+    @Test
+    void wordLevelSpanMismatchIsUnsupportedInsteadOfFuzzyMatched() {
+        ReferenceAnswer input = new ReferenceAnswer(INPUT.id(), INPUT.question(), INPUT.categories(),
+                "Ошибки со стабильной версией [1].", INPUT.systemGrounding(), INPUT.citations(), INPUT.passages(),
+                INPUT.manual());
+        AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
+                {"claims":[{"text":"Ошибки","answerSpan":"Ошибки с стабильной версией [1]",
+                    "supported":true,"citations":[{"marker":1,"supportsClaim":true}]}],
+                 "citations":[{"marker":1,"supportsClaim":true}],"grounding":"GROUNDED"}
+                """);
+
+        assertUnverifiedSpan(client, input);
+    }
+
+    @Test
+    void citationMustBelongToTheClaimAnswerSpan() {
+        ReferenceAnswer twoClaims = new ReferenceAnswer("two", "Question", List.of(), "A [1]. B.",
+                Grounding.PARTIAL, List.of(new CitedPassage(1, "chunk-1")), INPUT.passages(),
+                new ManualLabel(2, 2, 1, 1, 1, Grounding.PARTIAL, ""));
+        AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
+                {"claims":[{"text":"B.","answerSpan":"B.","supported":true,
+                    "citations":[{"marker":1,"supportsClaim":true}]}],
+                 "citations":[{"marker":1,"supportsClaim":true}],"grounding":"PARTIAL"}
+                """);
+
+        JudgeVerdict verdict = client.judge(twoClaims);
+
+        assertThat(verdict.claims().getFirst().citations()).isEmpty();
+        assertThat(verdict.citations()).containsExactly(new AnswerEvalData.CitationVerdict(1, false));
+        assertThat(verdict.corrections()).contains("Removed citation 1 outside claim answerSpan");
+    }
+
+    @Test
+    void outOfSpanRemovalKeepsOnlyTheValidClaimSupport() {
+        ReferenceAnswer twoClaims = new ReferenceAnswer("two", "Question", List.of(), "A [1]. B.",
+                Grounding.PARTIAL, List.of(new CitedPassage(1, "chunk-1")), INPUT.passages(),
+                new ManualLabel(2, 2, 1, 1, 1, Grounding.PARTIAL, ""));
+        AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
+                {"claims":[
+                    {"text":"A","answerSpan":"A [1].","supported":true,
+                        "citations":[{"marker":1,"supportsClaim":true}]},
+                    {"text":"B","answerSpan":"B.","supported":true,
+                        "citations":[{"marker":1,"supportsClaim":true}]}],
+                 "citations":[{"marker":1,"supportsClaim":true}],"grounding":"GROUNDED"}
+                """);
+
+        JudgeVerdict verdict = client.judge(twoClaims);
+
+        assertThat(verdict.claims().get(0).citations()).hasSize(1);
+        assertThat(verdict.claims().get(1).citations()).isEmpty();
+        assertThat(verdict.citations()).containsExactly(new AnswerEvalData.CitationVerdict(1, true));
+        assertThat(verdict.grounding()).isEqualTo(Grounding.PARTIAL);
+        assertThat(verdict.corrections()).contains("Removed citation 1 outside claim answerSpan");
+    }
+
+    @Test
+    void fractionalMarkerIsRejectedBeforeBinding() {
+        AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
+                {"claims":[{"text":"Answer","answerSpan":"Answer [1]","supported":true,
+                    "citations":[{"marker":1.9,"supportsClaim":true}]}],
+                 "citations":[{"marker":1.9,"supportsClaim":true}],"grounding":"PARTIAL"}
+                """);
+
+        assertThatThrownBy(() -> client.judge(INPUT)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("marker must be an integer");
+    }
+
+    @Test
+    void numericSupportedFlagIsRejectedBeforeBinding() {
+        AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
+                {"claims":[{"text":"Answer","answerSpan":"Answer [1]","supported":1,
+                    "citations":[{"marker":1,"supportsClaim":true}]}],
+                 "citations":[{"marker":1,"supportsClaim":true}],"grounding":"PARTIAL"}
+                """);
+
+        assertThatThrownBy(() -> client.judge(INPUT)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("supported must be a boolean");
+    }
+
+    @Test
+    void numericGroundingIsRejectedBeforeBinding() {
+        AnswerJudgeClient client = new AnswerJudgeClient((system, user) -> """
+                {"claims":[{"text":"Answer","answerSpan":"Answer [1]","supported":true,
+                    "citations":[{"marker":1,"supportsClaim":true}]}],
+                 "citations":[{"marker":1,"supportsClaim":true}],"grounding":1}
+                """);
+
+        assertThatThrownBy(() -> client.judge(INPUT)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("grounding must be a string");
+    }
+
+    private static void assertUnverifiedSpan(AnswerJudgeClient client, ReferenceAnswer input) {
+        JudgeVerdict verdict = client.judge(input);
+
+        assertThat(verdict.claims()).hasSize(1);
+        assertThat(verdict.claims().getFirst().supported()).isFalse();
+        assertThat(verdict.claims().getFirst().citations()).isEmpty();
+        assertThat(verdict.citations()).containsExactly(new AnswerEvalData.CitationVerdict(1, false));
+        assertThat(verdict.grounding()).isEqualTo(Grounding.PARTIAL);
+        assertThat(verdict.corrections()).contains(
+                "Claim answerSpan could not be verified; claim marked unsupported and citations removed");
+    }
+
     private static String valid() {
         return """
-                {"claims":[{"text":"Answer","supported":true,"citations":[{"marker":1,"supportsClaim":true}]}],
+                {"claims":[{"text":"Answer","answerSpan":"Answer [1]","supported":true,"citations":[{"marker":1,"supportsClaim":true}]}],
                  "citations":[{"marker":1,"supportsClaim":true}],"grounding":"GROUNDED"}
                 """;
     }

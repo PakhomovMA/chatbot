@@ -3,9 +3,8 @@ package com.personal.chatbot.service.embedding.onnx;
 import com.personal.chatbot.exceptions.EmbeddingModelUnavailableException;
 import com.personal.chatbot.observability.MonotonicClock;
 import com.personal.chatbot.utils.Hashes;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,9 +16,8 @@ import java.nio.file.Path;
  * @param dataFile      external weights ({@code model.onnx_data}); null for self-contained exports
  * @param tokenizerFile HuggingFace {@code tokenizer.json}
  */
+@Slf4j
 public record OnnxModelFiles(Path modelFile, @Nullable Path dataFile, Path tokenizerFile) {
-
-    private static final Logger log = LoggerFactory.getLogger(OnnxModelFiles.class);
 
     public static final String HF_REPO = "onnx-community/embeddinggemma-300m-ONNX";
     private static final String DATA_SUFFIX = "_data";

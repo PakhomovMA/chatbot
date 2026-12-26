@@ -43,6 +43,7 @@ import com.personal.chatbot.observability.RetrievalStrategy;
 import com.personal.chatbot.observability.RetrievalWorkflow;
 import com.personal.chatbot.support.ChatSettings;
 import com.personal.chatbot.support.TestObservations;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -52,8 +53,6 @@ import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.util.unit.DataSize;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -85,9 +84,9 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  */
 @Tag("eval")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@Slf4j
 class RagEvalTest {
 
-    private static final Logger log = LoggerFactory.getLogger(RagEvalTest.class);
     private static final int RECALL_K = 5;
     /** The production evidence budget (chatbot.chat.evidence-char-budget), so "in budget" means what the model sees. */
     private static final int EVIDENCE_CHAR_BUDGET = 6000;

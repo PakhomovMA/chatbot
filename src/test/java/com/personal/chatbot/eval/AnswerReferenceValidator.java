@@ -55,8 +55,9 @@ final class AnswerReferenceValidator {
         for (int i = 0; i < answer.passages().size(); i++) {
             var passage = answer.passages().get(i);
             require(passage.marker() == i + 1, prefix + "passage markers must be contiguous");
-            require(!blank(passage.chunkId()) && !blank(passage.documentId()) && !blank(passage.text()),
-                    prefix + "passage identity and full text are required");
+            require(!blank(passage.chunkId()) && !blank(passage.documentId()) && !blank(passage.documentTitle())
+                            && !blank(passage.text()),
+                    prefix + "passage identity, document title and full text are required");
         }
         Set<Integer> citationMarkers = new HashSet<>();
         answer.citations().forEach(citation -> {

@@ -35,9 +35,8 @@ import com.personal.chatbot.utils.AnswerLanguages;
 import com.personal.chatbot.utils.CitationMarkers;
 import com.personal.chatbot.utils.CosineScores;
 import com.personal.chatbot.utils.Throwables;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.util.List;
@@ -59,9 +58,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * again over those passages. Nothing about verification changes: the citations are checked against
  * the evidence that reached the prompt, whichever of the two produced it (INV-03).
  */
+@Slf4j
 public class AgenticResearcher {
-
-    private static final Logger log = LoggerFactory.getLogger(AgenticResearcher.class);
 
     /** Also the tool-name prefix: ToolishRag exposes knowledge_base_vectorSearch, knowledge_base_textSearch, ... */
     static final String REFERENCE_NAME = "knowledge_base";

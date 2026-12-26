@@ -69,6 +69,8 @@ Never:
 
 - Java 25, records for DTOs/config/blackboard types, constructor injection; Lombok only where it
   removes real boilerplate, never `@Data` on domain/blackboard types.
+- Use Lombok `@Slf4j` for class loggers; do not declare explicit SLF4J `Logger` fields. Direct
+  `LoggerFactory` use is reserved for intentional named/external loggers, such as observability tests.
 - Jackson 3: import `tools.jackson.*`, not `com.fasterxml.jackson.*` (annotations excepted).
 - Spring Boot 4 names: `spring-boot-starter-webmvc`, `@MockitoBean` (not `@MockBean`),
   `org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc`.

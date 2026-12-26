@@ -3,9 +3,8 @@ package com.personal.chatbot.service.knowledge;
 import com.personal.chatbot.exceptions.RegistryCorruptedException;
 import com.personal.chatbot.models.knowledge.Document;
 import com.personal.chatbot.models.knowledge.DocumentStatus;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -46,9 +45,8 @@ import java.util.stream.Collectors;
  * {@link #save} takes it again. Lock order in the ingestion path is <em>queue monitor → registry
  * lock</em>; nothing may wait for the ingestion worker or the index while holding this lock.
  */
+@Slf4j
 public class DocumentRegistry {
-
-    private static final Logger log = LoggerFactory.getLogger(DocumentRegistry.class);
 
     static final int SCHEMA_VERSION = 1;
     static final String FILE_NAME = "registry.json";

@@ -1,7 +1,6 @@
 package com.personal.chatbot.utils;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -15,9 +14,8 @@ import java.util.HexFormat;
 import java.util.List;
 
 /** Content hashing helpers: model fingerprints, cache keys and the pipeline fingerprint. */
+@Slf4j
 public final class Hashes {
-
-    private static final Logger log = LoggerFactory.getLogger(Hashes.class);
 
     /** Length of the short digests used in fingerprints. */
     public static final int SHORT_DIGEST_LENGTH = 12;

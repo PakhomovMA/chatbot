@@ -15,12 +15,11 @@ import com.personal.chatbot.service.chat.ChatService;
 import com.personal.chatbot.service.chat.GroundedAnswerPrompt;
 import com.personal.chatbot.service.knowledge.DocumentRegistry;
 import com.personal.chatbot.service.knowledge.DocumentService;
+import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -37,13 +36,12 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Refreshes an unlabeled 30-answer snapshot through the real chat pipeline. It never overwrites manual labels. */
 @Tag("answer-capture")
 @SpringBootTest
+@Slf4j
 class AnswerCaptureTest {
-    private static final Logger log = LoggerFactory.getLogger(AnswerCaptureTest.class);
 
     @TempDir
     static Path dataDir;
@@ -73,9 +71,11 @@ class AnswerCaptureTest {
 
     @BeforeAll
     static void requireLocalStack() {
-        assumeTrue(Files.isRegularFile(modelDir().resolve("model.onnx")), "EmbeddingGemma ONNX files not present");
-        assumeTrue(OllamaJudgeTransport.modelAvailable(llm(), OllamaJudgeTransport.baseUrl()),
-                "Ollama with " + llm() + " not reachable");
+        assertThat(Files.isRegularFile(modelDir().resolve("model.onnx")))
+                .as("answerCapture requires EmbeddingGemma ONNX files under " + modelDir()).isTrue();
+        assertThat(OllamaJudgeTransport.modelAvailable(llm(), OllamaJudgeTransport.baseUrl()))
+                .as("answerCapture requires Ollama with " + llm() + " at " + OllamaJudgeTransport.baseUrl())
+                .isTrue();
     }
 
     @Autowired
@@ -102,7 +102,9 @@ class AnswerCaptureTest {
             List<Passage> passages = new ArrayList<>();
             for (int i = 0; i < included; i++) {
                 RetrievedChunk hit = hits.get(i);
-                passages.add(new Passage(i + 1, hit.chunkId(), hit.provenance().documentId(), hit.text()));
+                passages.add(new Passage(i + 1, hit.chunkId(), hit.provenance().documentId(),
+                        hit.provenance().documentTitle(), hit.provenance().sectionTitle(),
+                        hit.provenance().sectionPath(), hit.text()));
             }
             List<CitedPassage> citations = response.citations().stream()
                     .map(citation -> new CitedPassage(citation.marker(), citation.chunkId())).toList();

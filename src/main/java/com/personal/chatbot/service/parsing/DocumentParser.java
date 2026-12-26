@@ -5,10 +5,9 @@ import com.embabel.agent.rag.model.MaterializedDocument;
 import com.embabel.agent.rag.model.NavigableDocument;
 import com.personal.chatbot.exceptions.DocumentParseException;
 import com.personal.chatbot.models.knowledge.Document;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.metadata.TikaCoreProperties;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -25,9 +24,8 @@ import java.util.Map;
  * reports parse failures as a synthetic "Parse Error" document instead of throwing; that is turned
  * back into a {@link DocumentParseException} here.
  */
+@Slf4j
 public class DocumentParser {
-
-    private static final Logger log = LoggerFactory.getLogger(DocumentParser.class);
 
     public static final String URI_PREFIX = "kb://documents/";
     private static final String ERROR_METADATA_KEY = "error";

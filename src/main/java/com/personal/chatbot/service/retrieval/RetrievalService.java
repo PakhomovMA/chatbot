@@ -16,8 +16,7 @@ import com.personal.chatbot.observability.RetrievalStage;
 import com.personal.chatbot.service.index.LuceneIndexStore;
 import com.personal.chatbot.utils.CosineScores;
 import com.personal.chatbot.utils.EmbeddingModeScope;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -38,9 +37,8 @@ import java.util.function.Supplier;
  * {@code [0, 1)} by Embabel.
  */
 @Service
+@Slf4j
 public class RetrievalService implements Retriever {
-
-    private static final Logger log = LoggerFactory.getLogger(RetrievalService.class);
 
     private final LuceneIndexStore indexStore;
     private final RetrievalTraceStore traces;

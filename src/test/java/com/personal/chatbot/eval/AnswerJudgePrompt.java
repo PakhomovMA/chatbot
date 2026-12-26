@@ -42,8 +42,12 @@ final class AnswerJudgePrompt {
             out.append("(no passages were found)\n");
         } else {
             for (Passage passage : input.passages()) {
-                out.append('[').append(passage.marker()).append("] chunkId: ").append(passage.chunkId())
-                        .append("; document: ").append(passage.documentId()).append('\n')
+                String where = passage.sectionPath().isEmpty() ? ""
+                        : " › " + String.join(" › ", passage.sectionPath());
+                out.append('[').append(passage.marker()).append("] Document \"")
+                        .append(passage.documentTitle()).append('"').append(where).append('\n')
+                        .append("chunkId: ").append(passage.chunkId())
+                        .append("; documentId: ").append(passage.documentId()).append('\n')
                         .append(passage.text()).append("\n\n");
             }
         }
@@ -52,6 +56,8 @@ final class AnswerJudgePrompt {
         out.append("The top-level citations array must contain exactly this set and no other markers. ")
                 .append("If the set is empty, return \"citations\": []; marker 0 is never valid.\n");
         out.append("Each claim-level citation must use both a system-recognized marker and an inline marker from the answer.\n");
+        out.append("Every claim answerSpan must be an exact quote from the answer, unique after including enough ")
+                .append("surrounding words, and must contain the markers attached to that claim.\n");
         out.append("Before choosing GROUNDED, verify that claims is non-empty and every claim has at least one ")
                 .append("citation with supportsClaim=true; otherwise choose PARTIAL or INSUFFICIENT_EVIDENCE by coverage.\n");
         out.append("Return the required JSON verdict now.");

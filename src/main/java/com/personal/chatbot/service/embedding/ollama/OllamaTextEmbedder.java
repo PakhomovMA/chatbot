@@ -3,8 +3,7 @@ package com.personal.chatbot.service.embedding.ollama;
 import com.personal.chatbot.exceptions.EmbeddingModelUnavailableException;
 import com.personal.chatbot.service.embedding.TextEmbedder;
 import com.personal.chatbot.utils.Hashes;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.ollama.OllamaEmbeddingModel;
 import org.springframework.ai.ollama.api.OllamaApi;
 import org.springframework.ai.ollama.api.OllamaEmbeddingOptions;
@@ -15,9 +14,8 @@ import java.util.List;
  * Fallback backend: EmbeddingGemma served by Ollama over HTTP (Spring AI {@link OllamaEmbeddingModel}).
  * Same prefixes as the ONNX path, but a different artifact (GGUF) and therefore a different fingerprint.
  */
+@Slf4j
 public final class OllamaTextEmbedder implements TextEmbedder {
-
-    private static final Logger log = LoggerFactory.getLogger(OllamaTextEmbedder.class);
 
     private final OllamaEmbeddingModel model;
     private final String modelName;

@@ -8,10 +8,9 @@ import com.personal.chatbot.eval.AnswerEvalData.ReferenceSet;
 import com.personal.chatbot.eval.AnswerEvalData.Report;
 import com.personal.chatbot.eval.AnswerEvalData.Score;
 import com.personal.chatbot.utils.Hashes;
+import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.time.Instant;
@@ -22,8 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** MAX-6: judge quality and judge/manual agreement on one frozen set of real system answers. */
 @Tag("answer-eval")
+@Slf4j
 class AnswerEvalTest {
-    private static final Logger log = LoggerFactory.getLogger(AnswerEvalTest.class);
 
     @Test
     void judgeAgreementAndAnswerQualityAreMeasuredOnTheManualReference() {

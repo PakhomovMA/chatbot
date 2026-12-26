@@ -11,13 +11,12 @@ import com.personal.chatbot.service.embedding.ollama.OllamaTextEmbedder;
 import com.personal.chatbot.support.TestObservations;
 import com.personal.chatbot.service.embedding.onnx.OnnxModelFiles;
 import com.personal.chatbot.service.embedding.onnx.OnnxTextEmbedder;
+import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,9 +34,9 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  */
 @Tag("model")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@Slf4j
 class OnnxEmbeddingGemmaModelTest {
 
-    private static final Logger log = LoggerFactory.getLogger(OnnxEmbeddingGemmaModelTest.class);
     private static final long GEMMA_BOS = 2;
     private static final long GEMMA_EOS = 1;
 

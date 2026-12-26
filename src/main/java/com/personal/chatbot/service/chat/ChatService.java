@@ -25,9 +25,8 @@ import com.personal.chatbot.observability.RequestContext;
 import com.personal.chatbot.service.cache.CachedAnswer;
 import com.personal.chatbot.service.retrieval.RetrievalTraceStore;
 import com.personal.chatbot.utils.Throwables;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -45,9 +44,8 @@ import java.util.function.Consumer;
  * same knowledge-base revision is answered from the answer cache instead (docs/cache-plan.md, INV-12).
  */
 @Service
+@Slf4j
 public class ChatService {
-
-    private static final Logger log = LoggerFactory.getLogger(ChatService.class);
 
     private final AgentPlatform agentPlatform;
     private final ConversationStore conversations;

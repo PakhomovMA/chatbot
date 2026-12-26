@@ -6,8 +6,7 @@ import com.personal.chatbot.models.retrieval.RetrievalQuery;
 import com.personal.chatbot.models.retrieval.RetrievalResult;
 import com.personal.chatbot.models.retrieval.RetrievedChunk;
 import com.personal.chatbot.observability.RetrievalWorkflow;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -30,9 +29,8 @@ import java.util.function.Function;
  * <p>The passes are run by the caller, which is what lets them run in parallel (Embabel's
  * {@code parallelMap}) while this class stays free of the agent platform.
  */
+@Slf4j
 public class SubQuestionSearch {
-
-    private static final Logger log = LoggerFactory.getLogger(SubQuestionSearch.class);
 
     private final RetrievalTraceStore traces;
     private final ChatbotProperties.Retrieval settings;

@@ -7,8 +7,7 @@ import com.personal.chatbot.models.retrieval.RetrievalResult;
 import com.personal.chatbot.models.retrieval.RetrievedChunk;
 import com.personal.chatbot.models.retrieval.SearchExpansion;
 import com.personal.chatbot.observability.RetrievalWorkflow;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -23,9 +22,8 @@ import java.util.UUID;
  *
  * <p>Merging is {@link PassFusion}, shared with the per-part passes of {@code decomposeQuestion}.
  */
+@Slf4j
 public class SearchExpander {
-
-    private static final Logger log = LoggerFactory.getLogger(SearchExpander.class);
 
     private final Retriever retriever;
     private final RetrievalTraceStore traces;

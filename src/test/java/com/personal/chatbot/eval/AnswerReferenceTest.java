@@ -5,7 +5,9 @@ import com.personal.chatbot.eval.AnswerEvalData.ReferenceAnswer;
 import com.personal.chatbot.eval.AnswerEvalData.ReferenceSet;
 import com.personal.chatbot.models.chat.Grounding;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -15,6 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AnswerReferenceTest {
+    @TempDir
+    Path provenanceDir;
 
     @Test
     void frozenManualReferenceIsCompleteAndMatchesTheCaptureQuestions() {
@@ -33,6 +37,17 @@ class AnswerReferenceTest {
             assertThat(answer.manual()).isNotNull();
             assertThat(answer.manual().totalCitations()).isEqualTo(answer.citations().size());
         });
+    }
+
+    @Test
+    void frozenProvenanceMatchesProductionChunks() {
+        ReferenceSet reference = AnswerEvalFixtures.reference();
+        ReferenceSet enriched = AnswerReferenceProvenance.enrich(reference, provenanceDir);
+
+        Path preview = AnswerEvalFixtures.writeProvenancePreview(enriched);
+
+        assertThat(preview).isRegularFile();
+        assertThat(enriched).isEqualTo(reference);
     }
 
     @Test

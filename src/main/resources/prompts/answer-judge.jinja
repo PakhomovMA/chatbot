@@ -8,6 +8,7 @@ Evaluate exactly one answer and return only one JSON object with this shape:
   "claims": [
     {
       "text": "one atomic material claim from the answer",
+      "answerSpan": "the shortest exact contiguous answer quote containing that claim and its citations [1]",
       "supported": true,
       "citations": [{"marker": 1, "supportsClaim": true}]
     }
@@ -20,6 +21,10 @@ Rubric:
 - Split all material factual claims in the answer into atomic claims. Do not invent claims that are not
   stated. A pure refusal or a statement that evidence is unavailable has no material claims; return an
   empty claims array for it. Exclude headings, politeness and restatements of the question.
+- answerSpan is the shortest exact contiguous quote from the answer that contains the claim and every
+  citation attached to it. It must occur exactly once and must not be a paraphrase. Include surrounding words:
+  a bare marker or a short phrase repeated elsewhere in the answer is not a valid unique span. A citation outside
+  this span cannot be attached to the claim: if the answer says "A [1]. B.", marker [1] cannot support B.
 - supported is true only when the supplied evidence explicitly entails the complete claim, including
   numbers, qualifiers, scope and negation. A partially entailed or contradicted claim is unsupported.
 - Each claim has a citations array with one entry per inline marker attached to that claim. Its
