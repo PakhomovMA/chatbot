@@ -2,9 +2,8 @@ package com.personal.chatbot.observability;
 
 import io.opentelemetry.sdk.common.CompletableResultCode;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 
 import java.time.Duration;
@@ -23,12 +22,11 @@ import java.util.function.Supplier;
  * flush is given its timeout, and what did not leave in it is reported and dropped. Telemetry is
  * never a reason for the process to stay up (§3.1 rule 6).
  */
+@Slf4j
 final class TelemetryFlush implements SmartLifecycle {
 
     /** Below Boot's graceful web shutdown, which sits at {@code Integer.MAX_VALUE - 1024}. */
     private static final int PHASE = Integer.MAX_VALUE - 2048;
-
-    private static final Logger log = LoggerFactory.getLogger(TelemetryFlush.class);
 
     private final Supplier<@Nullable SdkTracerProvider> tracing;
     private final Duration timeout;

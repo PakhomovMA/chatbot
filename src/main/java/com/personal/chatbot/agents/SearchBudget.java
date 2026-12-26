@@ -4,9 +4,8 @@ import com.embabel.agent.api.tool.DelegatingTool;
 import com.embabel.agent.api.tool.Tool;
 import com.embabel.agent.api.tool.ToolCallContext;
 import com.personal.chatbot.observability.ChatObservations;
+import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -36,9 +35,8 @@ import java.util.Set;
  * <p>Embabel may run the tool calls of one request on more than one thread, so the ledger is guarded
  * (docs/concurrency-plan.md C09).
  */
+@Slf4j
 public final class SearchBudget {
-
-    private static final Logger log = LoggerFactory.getLogger(SearchBudget.class);
 
     /** The {@code ToolishRag} search tools, by the suffix Embabel gives them under the reference name. */
     private static final Set<String> SEARCH_TOOLS = Set.of("vectorsearch", "textsearch");

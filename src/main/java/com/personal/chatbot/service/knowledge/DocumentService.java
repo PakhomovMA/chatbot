@@ -12,9 +12,8 @@ import com.personal.chatbot.models.knowledge.dto.DocumentPage;
 import com.personal.chatbot.models.knowledge.dto.UploadResponse;
 import com.personal.chatbot.utils.Filenames;
 import com.personal.chatbot.utils.MediaTypes;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -30,9 +29,8 @@ import java.util.Locale;
  * {@link IngestionService}, which reacts to the {@link DocumentEvent}s published here.
  */
 @Service
+@Slf4j
 public class DocumentService {
-
-    private static final Logger log = LoggerFactory.getLogger(DocumentService.class);
 
     public static final int MAX_PAGE_SIZE = 200;
     public static final int DEFAULT_PAGE_SIZE = 20;

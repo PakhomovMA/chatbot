@@ -6,8 +6,7 @@ import com.personal.chatbot.models.knowledge.DocumentError;
 import com.personal.chatbot.models.knowledge.DocumentStatus;
 import com.personal.chatbot.service.index.KnowledgeIndexWriter;
 import com.personal.chatbot.service.parsing.DocumentParser;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -20,9 +19,8 @@ import java.util.Set;
  * without a document are dropped, READY documents without a root go back to PENDING_REINDEX,
  * interrupted ingestions become FAILED, and pending work is re-queued.
  */
+@Slf4j
 public class IndexReconciler {
-
-    private static final Logger log = LoggerFactory.getLogger(IndexReconciler.class);
 
     private final DocumentRegistry registry;
     private final KnowledgeIndexWriter indexStore;

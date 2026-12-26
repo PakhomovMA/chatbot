@@ -21,8 +21,7 @@ import com.personal.chatbot.service.cache.Derivation;
 import com.personal.chatbot.service.cache.DerivationCache;
 import com.personal.chatbot.service.retrieval.SearchExpander;
 import com.personal.chatbot.utils.Texts;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -40,9 +39,8 @@ import java.util.function.Supplier;
  * <p>The branch is best-effort: if the model call fails, the question is answered from the evidence
  * the first pass found, which is what would have happened without the branch at all.
  */
+@Slf4j
 public class EvidenceExpander {
-
-    private static final Logger log = LoggerFactory.getLogger(EvidenceExpander.class);
 
     private final SearchExpander expander;
     private final DerivationCache derivations;

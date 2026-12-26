@@ -1,0 +1,227 @@
+{
+  "description": "Frozen 30-question stratified capture set for MAX-6 answer-level evaluation: single- and multi-chunk, comparisons, RU/EN, hard positives and general/near-topic negatives.",
+  "questions": [
+    {
+      "id": "run-01",
+      "question": "How do I restart the payments service?",
+      "categories": [
+        "legacy"
+      ]
+    },
+    {
+      "id": "run-04",
+      "question": "What threshold triggers the PaymentsHighDeclineRate alert?",
+      "categories": [
+        "legacy"
+      ]
+    },
+    {
+      "id": "dep-03",
+      "question": "Where are secrets stored and how often are they rotated?",
+      "categories": [
+        "legacy"
+      ]
+    },
+    {
+      "id": "api-03",
+      "question": "Which header prevents duplicate orders?",
+      "categories": [
+        "legacy"
+      ]
+    },
+    {
+      "id": "onb-05",
+      "question": "How quickly must the primary on-call respond to a page?",
+      "categories": [
+        "legacy"
+      ]
+    },
+    {
+      "id": "inc-02",
+      "question": "How do I declare an incident?",
+      "categories": [
+        "legacy"
+      ]
+    },
+    {
+      "id": "bill-02",
+      "question": "Какой код приостанавливает reconciliation для пары merchant и currency?",
+      "categories": [
+        "ru-to-en"
+      ]
+    },
+    {
+      "id": "cap-01",
+      "question": "Сколько минимум и максимум pods выделено payments-api?",
+      "categories": [
+        "ru-to-en"
+      ]
+    },
+    {
+      "id": "obs-05",
+      "question": "На каком порту запускается отдельный collector в restore drill?",
+      "categories": [
+        "ru-to-en"
+      ]
+    },
+    {
+      "id": "sla-01",
+      "question": "Какой first response target у SEV-1?",
+      "categories": [
+        "ru-to-en"
+      ]
+    },
+    {
+      "id": "sec-01",
+      "question": "How often are webhook keys rotated and how long does a deprecated API remain available?",
+      "categories": [
+        "en-to-ru",
+        "multi-chunk"
+      ]
+    },
+    {
+      "id": "data-03",
+      "question": "What are the erasure deadline and pagination cursor lifetime?",
+      "categories": [
+        "multi-chunk"
+      ]
+    },
+    {
+      "id": "rel-03",
+      "question": "How do Russian and legacy canary traffic shares differ?",
+      "categories": [
+        "multi-chunk"
+      ]
+    },
+    {
+      "id": "obs-03",
+      "question": "Каковы вместимость очереди gateway и queue warning payments-api?",
+      "categories": [
+        "ru-to-en",
+        "multi-chunk"
+      ]
+    },
+    {
+      "id": "cmp-02",
+      "question": "Compare secret rotation in the deployment guide with webhook key rotation in the security policy.",
+      "categories": [
+        "multi-chunk",
+        "comparison"
+      ]
+    },
+    {
+      "id": "cmp-06",
+      "question": "Compare primary on-call response and SEV-1 first response targets.",
+      "categories": [
+        "multi-chunk",
+        "comparison"
+      ]
+    },
+    {
+      "id": "multi-06",
+      "question": "What canary traffic share and legacy abort threshold apply?",
+      "categories": [
+        "multi-chunk"
+      ]
+    },
+    {
+      "id": "multi-27",
+      "question": "How is FX rounding performed and what discrepancy threshold enters review?",
+      "categories": [
+        "multi-chunk"
+      ]
+    },
+    {
+      "id": "hard-01",
+      "question": "Клиенты жалуются, что оплата картой перестала проходить у многих сразу. С чего начать?",
+      "categories": [
+        "hard"
+      ]
+    },
+    {
+      "id": "hard-05",
+      "question": "Как долго живёт токен доступа к API магазина?",
+      "categories": [
+        "hard"
+      ]
+    },
+    {
+      "id": "hard-09",
+      "question": "Где лежат пароли сервисов и как часто их меняют?",
+      "categories": [
+        "hard"
+      ]
+    },
+    {
+      "id": "hard-10",
+      "question": "How much of the real traffic sees a new version before it is everywhere?",
+      "categories": [
+        "hard"
+      ]
+    },
+    {
+      "id": "neg-01",
+      "question": "What is the capital of France?",
+      "categories": [
+        "legacy",
+        "negative"
+      ]
+    },
+    {
+      "id": "near-02",
+      "question": "Which acquirer do we use in Brazil?",
+      "categories": [
+        "near-topic",
+        "negative"
+      ]
+    },
+    {
+      "id": "near-06",
+      "question": "При каком потреблении памяти canary останавливается автоматически?",
+      "categories": [
+        "near-topic",
+        "negative"
+      ]
+    },
+    {
+      "id": "near-09",
+      "question": "Сколько одновременных WebSocket-соединений разрешено аккаунту?",
+      "categories": [
+        "near-topic",
+        "negative"
+      ]
+    },
+    {
+      "id": "hard-neg-01",
+      "question": "Какой график отпусков у команды платежей?",
+      "categories": [
+        "hard",
+        "negative"
+      ]
+    },
+    {
+      "id": "hard-neg-02",
+      "question": "Can I expense a chair for my home office, and up to what amount?",
+      "categories": [
+        "hard",
+        "negative"
+      ]
+    },
+    {
+      "id": "hard-neg-03",
+      "question": "Сколько стоит наша подписка на PagerDuty?",
+      "categories": [
+        "hard",
+        "negative"
+      ]
+    },
+    {
+      "id": "hard-neg-04",
+      "question": "Which acquirer do we use for card payments in Brazil?",
+      "categories": [
+        "hard",
+        "negative"
+      ]
+    }
+  ]
+}

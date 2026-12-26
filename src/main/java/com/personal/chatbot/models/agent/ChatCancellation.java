@@ -1,9 +1,8 @@
 package com.personal.chatbot.models.agent;
 
 import com.personal.chatbot.exceptions.ChatCancelledException;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,9 +22,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * (docs/concurrency-plan.md C09): the invariant is that every listener runs exactly once — by
  * {@link #cancel} if it was registered in time, by {@link #onCancel} itself if it was not.
  */
+@Slf4j
 public final class ChatCancellation {
-
-    private static final Logger log = LoggerFactory.getLogger(ChatCancellation.class);
 
     /** For callers that cannot be abandoned; cancelling it still works, nobody just ever does. */
     public static ChatCancellation none() {

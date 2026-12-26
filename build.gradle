@@ -85,7 +85,7 @@ tasks.named('test') {
         if (project.hasProperty('includeTags')) {
             includeTags project.property('includeTags').split(',')
         } else {
-            excludeTags 'model', 'eval', 'e2e', 'ui'
+            excludeTags 'model', 'eval', 'answer-eval', 'answer-capture', 'e2e', 'ui'
         }
     }
     jvmArgs nativeAccessJvmArgs
@@ -125,6 +125,45 @@ tasks.register('ragEval', Test) {
         }
     }
     testLogging { events 'passed', 'failed'; showStandardStreams = false }
+}
+
+// Answer quality and judge/manual agreement on a frozen set of 30 real ChatService answers (MAX-6).
+// The normal run needs only Ollama with the judge model; answerCapture additionally needs the ONNX files
+// and the generator model, and writes a new unlabeled snapshot without overwriting the manual reference.
+//   ./gradlew answerEval [-PanswerEval.judgeLlm=gemma4:12b] [-PanswerEval.ollamaUrl=http://localhost:11434]
+//   ./gradlew answerCapture [-PanswerEval.llm=gemma4:12b]
+def answerEvalProperties = ['answerEval.judgeLlm', 'answerEval.llm', 'answerEval.ollamaUrl']
+
+tasks.register('answerEval', Test) {
+    description = 'Evaluates answer faithfulness, citations, grounding and judge/manual agreement'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'answer-eval' }
+    jvmArgs nativeAccessJvmArgs
+    outputs.upToDateWhen { false }
+    answerEvalProperties.each { key ->
+        if (project.hasProperty(key)) {
+            systemProperty key, project.property(key)
+        }
+    }
+    testLogging { events 'passed', 'failed'; showStandardStreams = project.hasProperty('answerEval.verbose') }
+}
+
+tasks.register('answerCapture', Test) {
+    description = 'Captures an unlabeled 30-answer snapshot for a new manual answer reference'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'answer-capture' }
+    jvmArgs nativeAccessJvmArgs
+    outputs.upToDateWhen { false }
+    answerEvalProperties.each { key ->
+        if (project.hasProperty(key)) {
+            systemProperty key, project.property(key)
+        }
+    }
+    testLogging { events 'passed', 'failed'; showStandardStreams = project.hasProperty('answerEval.verbose') }
 }
 
 // ---- Vue frontend (frontend/) -----------------------------------------------------------------

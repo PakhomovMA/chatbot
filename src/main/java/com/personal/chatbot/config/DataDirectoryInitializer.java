@@ -1,8 +1,7 @@
 package com.personal.chatbot.config;
 
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
@@ -17,9 +16,8 @@ import java.nio.file.Path;
  * can rely on it, and logs the resolved location.
  */
 @Component
+@Slf4j
 class DataDirectoryInitializer implements ApplicationRunner {
-
-    private static final Logger log = LoggerFactory.getLogger(DataDirectoryInitializer.class);
 
     private final ChatbotProperties properties;
 

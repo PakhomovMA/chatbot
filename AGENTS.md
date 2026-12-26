@@ -54,7 +54,11 @@ Never:
 
 - `./gradlew clean build` — the default gate; must pass without Ollama or model files.
 - `./gradlew test -PincludeTags=model` / `=e2e` / `=eval` — tiers needing model files / Ollama / eval set.
-  Tag such tests with `@Tag("model")` etc.; untagged tests must stay hermetic.
+  Tag such tests with `@Tag("model")` etc.; untagged tests must stay hermetic. Answer-level MAX-6 has dedicated
+  `answer-eval` / `answer-capture` tags and tasks, so it never runs as part of retrieval `ragEval`.
+- `./gradlew answerEval` judges the frozen 30-answer manual reference through Ollama and writes
+  `build/reports/answer-eval/latest.json`; `./gradlew answerCapture` refreshes an unlabeled snapshot through the
+  real chat stack without overwriting manual labels. Override models with `-PanswerEval.judgeLlm` / `-PanswerEval.llm`.
 - `./gradlew bootRun` — expect the log line listing discovered Ollama models incl. `gemma4:12b`,
   then `curl 127.0.0.1:8080/actuator/health`.
 - `./gradlew ragEval` writes per-question reports to `build/reports/rag-eval/`; compare two of them with
@@ -65,6 +69,8 @@ Never:
 
 - Java 25, records for DTOs/config/blackboard types, constructor injection; Lombok only where it
   removes real boilerplate, never `@Data` on domain/blackboard types.
+- Use Lombok `@Slf4j` for class loggers; do not declare explicit SLF4J `Logger` fields. Direct
+  `LoggerFactory` use is reserved for intentional named/external loggers, such as observability tests.
 - Jackson 3: import `tools.jackson.*`, not `com.fasterxml.jackson.*` (annotations excepted).
 - Spring Boot 4 names: `spring-boot-starter-webmvc`, `@MockitoBean` (not `@MockBean`),
   `org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc`.

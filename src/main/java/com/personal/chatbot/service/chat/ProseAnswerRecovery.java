@@ -2,8 +2,7 @@ package com.personal.chatbot.service.chat;
 
 import com.embabel.agent.core.support.InvalidLlmReturnFormatException;
 import com.personal.chatbot.models.agent.GroundedAnswerDraft;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Keeps the answer a model wrote as prose where the structured call asked for JSON.
@@ -20,9 +19,8 @@ import org.slf4j.LoggerFactory;
  * <p>A reply that did try to be JSON is not recovered — half-written JSON is not an answer to show
  * anyone — and neither is an empty one. Both are rethrown, and the platform retries as before.
  */
+@Slf4j
 final class ProseAnswerRecovery {
-
-    private static final Logger log = LoggerFactory.getLogger(ProseAnswerRecovery.class);
 
     private ProseAnswerRecovery() {
     }

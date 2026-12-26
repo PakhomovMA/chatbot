@@ -20,9 +20,8 @@ import com.personal.chatbot.service.cache.Derivation;
 import com.personal.chatbot.service.cache.DerivationCache;
 import com.personal.chatbot.service.retrieval.Retriever;
 import com.personal.chatbot.service.retrieval.SubQuestionSearch;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Set;
@@ -43,9 +42,8 @@ import java.util.regex.Pattern;
  * <p>Like every other model-driven branch this one is best-effort: a failed or useless split leaves
  * the question searched once, which is what would have happened without the branch at all.
  */
+@Slf4j
 public class QuestionDecomposer {
-
-    private static final Logger log = LoggerFactory.getLogger(QuestionDecomposer.class);
 
     /**
      * Words that join the parts of a question or ask for two things to be held against each other.

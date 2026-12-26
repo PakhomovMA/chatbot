@@ -12,8 +12,7 @@ import com.personal.chatbot.observability.Measured;
 import com.personal.chatbot.observability.Outcome;
 import com.personal.chatbot.service.cache.Derivation;
 import com.personal.chatbot.service.cache.DerivationCache;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
 import java.util.List;
@@ -21,9 +20,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Best-effort reference resolution before retrieval; model output is search text only (Phase 9b). */
+@Slf4j
 public class ConversationQueryRewriter {
 
-    private static final Logger log = LoggerFactory.getLogger(ConversationQueryRewriter.class);
     private static final Pattern REFERENCE = Pattern.compile(
             "(?iu)(?<![\\p{L}\\p{N}_])(?:it|its|they|them|their|this|that|these|those|former|latter|"
                     + "он|она|оно|они|его|её|ее|их|ему|ей|им|ним|ней|них|него|неё|нее|"

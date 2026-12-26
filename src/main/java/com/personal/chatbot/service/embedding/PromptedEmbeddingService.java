@@ -8,8 +8,7 @@ import com.personal.chatbot.utils.EmbeddingModeScope;
 import com.personal.chatbot.utils.EmbeddingPrompts;
 import com.personal.chatbot.utils.VectorMath;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -35,9 +34,8 @@ import java.util.stream.IntStream;
  * that wait is a monotonic reading of its own: it controls execution rather than reporting it, which
  * is why it is not a measurement (docs/observability-plan.md §4.1).
  */
+@Slf4j
 public final class PromptedEmbeddingService implements KnowledgeEmbeddingService {
-
-    private static final Logger log = LoggerFactory.getLogger(PromptedEmbeddingService.class);
 
     /** How long {@link #close()} waits for embeddings in flight before it gives up on the backend. */
     static final Duration CLOSE_WAIT = Duration.ofSeconds(10);

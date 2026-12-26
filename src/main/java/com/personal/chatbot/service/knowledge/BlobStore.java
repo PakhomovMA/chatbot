@@ -3,8 +3,7 @@ package com.personal.chatbot.service.knowledge;
 import com.personal.chatbot.models.knowledge.StagedBlob;
 import com.personal.chatbot.utils.Directories;
 import com.personal.chatbot.utils.Hashes;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,9 +28,8 @@ import java.util.stream.Stream;
  * (docs/system-plan.md §9). Uploads are first streamed into a staging area while their SHA-256 is
  * computed, so de-duplication can decide before anything lands in a document directory.
  */
+@Slf4j
 public class BlobStore {
-
-    private static final Logger log = LoggerFactory.getLogger(BlobStore.class);
 
     static final String STAGING_DIR = ".staging";
     static final String ORIGINAL_BASENAME = "original";

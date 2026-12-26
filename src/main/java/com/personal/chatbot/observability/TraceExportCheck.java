@@ -5,8 +5,7 @@ import io.opentelemetry.exporter.otlp.http.trace.OtlpHttpSpanExporter;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.trace.export.BatchSpanProcessor;
 import io.opentelemetry.sdk.trace.export.SpanExporter;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.core.env.Environment;
@@ -35,6 +34,7 @@ import java.util.regex.Pattern;
  * <p>Configuration is checked here; reachability is not. A collector that is down is an outage, not a
  * misconfiguration, and it must not keep the application from starting (§3.1 rule 6).
  */
+@Slf4j
 final class TraceExportCheck implements SmartInitializingSingleton {
 
     static final String OTLP_ENDPOINT = "management.opentelemetry.tracing.export.otlp.endpoint";
@@ -48,8 +48,6 @@ final class TraceExportCheck implements SmartInitializingSingleton {
 
     /** Credentials never belong in a message; an endpoint that carries some is printed without them. */
     private static final Pattern USER_INFO = Pattern.compile("://[^/@\\s]*@");
-
-    private static final Logger log = LoggerFactory.getLogger(TraceExportCheck.class);
 
     private final TraceExport mode;
     private final Environment environment;

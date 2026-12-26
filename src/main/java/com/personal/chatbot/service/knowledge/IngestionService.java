@@ -8,8 +8,7 @@ import com.personal.chatbot.models.knowledge.dto.DocumentStatusView;
 import com.personal.chatbot.service.index.KnowledgeIndexWriter;
 import com.personal.chatbot.service.knowledge.DocumentRegistry.Change;
 import com.personal.chatbot.service.parsing.DocumentParser;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
@@ -28,9 +27,8 @@ import java.util.Objects;
  * itself (docs/concurrency-plan.md C08).
  */
 @Service
+@Slf4j
 public class IngestionService implements IngestionOperations {
-
-    private static final Logger log = LoggerFactory.getLogger(IngestionService.class);
 
     private final IngestionQueue queue;
     private final IndexReconciler reconciler;

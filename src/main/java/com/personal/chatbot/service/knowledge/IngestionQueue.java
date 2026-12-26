@@ -5,9 +5,8 @@ import com.personal.chatbot.observability.IngestionEnvelope;
 import com.personal.chatbot.observability.Measured;
 import com.personal.chatbot.observability.Outcome;
 import com.personal.chatbot.service.lifecycle.ActiveWork;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -41,9 +40,8 @@ import java.util.function.Supplier;
  * <p>The queue owns its worker thread and nothing else stops it: {@link ActiveWork} is the whole
  * lifecycle (docs/concurrency-plan.md C08), driven by the shutdown sequence.
  */
+@Slf4j
 public class IngestionQueue implements ActiveWork {
-
-    private static final Logger log = LoggerFactory.getLogger(IngestionQueue.class);
 
     /** Queue depth (waiting requests plus a rebuild that is waiting or running) and the document in flight. */
     public record Status(int pending, @Nullable String activeDocumentId) {

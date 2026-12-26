@@ -9,8 +9,7 @@ import ai.onnxruntime.OrtSession;
 import com.personal.chatbot.exceptions.EmbeddingModelUnavailableException;
 import com.personal.chatbot.observability.MonotonicClock;
 import com.personal.chatbot.service.embedding.TextEmbedder;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.nio.LongBuffer;
@@ -30,9 +29,8 @@ import java.util.Set;
  * Embabel's own ONNX service cannot be used because it feeds {@code token_type_ids} and mean-pools
  * the first output.
  */
+@Slf4j
 public final class OnnxTextEmbedder implements TextEmbedder {
-
-    private static final Logger log = LoggerFactory.getLogger(OnnxTextEmbedder.class);
 
     static final String INPUT_IDS = "input_ids";
     static final String ATTENTION_MASK = "attention_mask";

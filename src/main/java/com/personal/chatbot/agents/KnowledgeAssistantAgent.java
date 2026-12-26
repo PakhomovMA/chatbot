@@ -21,8 +21,7 @@ import com.personal.chatbot.service.chat.GroundingVerifier;
 import com.personal.chatbot.service.chat.QuestionDecomposer;
 import com.personal.chatbot.service.chat.SourceComparator;
 import com.personal.chatbot.service.retrieval.Retriever;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * The knowledge assistant (docs/system-plan.md §7, D10, D11, Phase 9c). Two ways to reach the goal,
@@ -40,9 +39,8 @@ import org.slf4j.LoggerFactory;
  * declares the plan and moves blackboard artifacts between them (INV-06, INV-07).
  */
 @Agent(description = "Answers questions from the local knowledge base with verified citations")
+@Slf4j
 public class KnowledgeAssistantAgent {
-
-    private static final Logger log = LoggerFactory.getLogger(KnowledgeAssistantAgent.class);
 
     static final String AGENTIC_CONDITION = "agenticMode";
     static final String DETERMINISTIC_CONDITION = "deterministicMode";

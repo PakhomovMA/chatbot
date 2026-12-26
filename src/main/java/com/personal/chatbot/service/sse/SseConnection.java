@@ -2,9 +2,8 @@ package com.personal.chatbot.service.sse;
 
 import com.personal.chatbot.observability.SseObservations;
 import com.personal.chatbot.observability.ExecutionContext;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -28,9 +27,9 @@ import java.util.function.Consumer;
  * Events of one connection keep their order, and the emitter is completed only after the queue has
  * drained, so a terminal event is never cut off.
  */
+@Slf4j
 public final class SseConnection {
 
-    private static final Logger log = LoggerFactory.getLogger(SseConnection.class);
     private static final String HEARTBEAT = "keep-alive";
 
     /** What a connection can be asked to deliver, in order. */

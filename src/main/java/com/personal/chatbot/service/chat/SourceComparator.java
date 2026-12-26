@@ -11,8 +11,7 @@ import com.personal.chatbot.models.retrieval.RetrievedChunk;
 import com.personal.chatbot.observability.AiOperation;
 import com.personal.chatbot.observability.ChatObservations;
 import com.personal.chatbot.observability.Measured;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 import java.util.regex.Pattern;
@@ -33,9 +32,8 @@ import java.util.regex.Pattern;
  * evidence (INV-03). A failed comparison leaves the evidence marked as compared and otherwise
  * untouched, so the answer is written exactly as it would have been without the branch.
  */
+@Slf4j
 public class SourceComparator {
-
-    private static final Logger log = LoggerFactory.getLogger(SourceComparator.class);
 
     /** Questions that ask for two things to be held against each other, rather than for one fact. */
     private static final Pattern COMPARING = Pattern.compile(

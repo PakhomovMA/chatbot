@@ -6,9 +6,8 @@ import com.embabel.agent.rag.lucene.LuceneSearchOperations;
 import com.embabel.common.ai.model.EmbeddingService;
 import com.personal.chatbot.models.index.IndexManifest;
 import com.personal.chatbot.utils.Directories;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -23,9 +22,8 @@ import java.time.format.DateTimeFormatter;
  * embedding service, chunker configuration and transformer, and quarantines a directory Lucene
  * refuses to open instead of failing startup.
  */
+@Slf4j
 public class LuceneStoreFactory {
-
-    private static final Logger log = LoggerFactory.getLogger(LuceneStoreFactory.class);
 
     private static final DateTimeFormatter QUARANTINE_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 

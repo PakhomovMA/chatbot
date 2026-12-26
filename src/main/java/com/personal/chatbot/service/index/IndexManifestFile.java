@@ -1,9 +1,8 @@
 package com.personal.chatbot.service.index;
 
 import com.personal.chatbot.models.index.IndexManifest;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -18,9 +17,8 @@ import java.nio.file.StandardCopyOption;
  * chunker the index was built with (INV-05). Written through a temp file and an atomic move, so a
  * crash mid-write never leaves a half-manifest. An in-memory index has no file and reads as absent.
  */
+@Slf4j
 public class IndexManifestFile {
-
-    private static final Logger log = LoggerFactory.getLogger(IndexManifestFile.class);
 
     static final String FILE_NAME = "manifest.json";
     private static final String TEMP_SUFFIX = ".tmp";
